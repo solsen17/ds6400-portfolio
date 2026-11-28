@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>20&nbsp; Categorical Parameterization Styles in R Linear Models – DS6400 Portfolio</title>
+<title>21&nbsp; Categorical Parameterization Styles in R Linear Models – DS6400 Portfolio</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -151,7 +151,7 @@ window.Quarto = {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./parameterization-shrinkage-sparsity.html">Supplemental</a></li><li class="breadcrumb-item"><a href="./r-categorical-parameterization.html"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Categorical Parameterization Styles in R Linear Models</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./parameterization-shrinkage-sparsity.html">Supplemental</a></li><li class="breadcrumb-item"><a href="./r-categorical-parameterization.html"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Categorical Parameterization Styles in R Linear Models</span></a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -366,14 +366,20 @@ window.Quarto = {
       <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 ">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./Final Exam.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Final Exam Report</span></span></a>
+  <a href="./Final_Exam_Draft.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Final Exam Draft</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./Data generation.html" class="sidebar-item-text sidebar-link">
+  <a href="./Data_generation.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Generate some data!</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./Parameterization_Testing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Let’s play with some parameterizations</span></span></a>
   </div>
 </li>
       </ul>
@@ -390,13 +396,13 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./parameterization-shrinkage-sparsity.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Parameterization, Shrinkage, and Sparsity</span></span></a>
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Parameterization, Shrinkage, and Sparsity</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./r-categorical-parameterization.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Categorical Parameterization Styles in R Linear Models</span></span></a>
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Categorical Parameterization Styles in R Linear Models</span></span></a>
   </div>
 </li>
       </ul>
@@ -411,21 +417,21 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#summary-comparison" id="toc-summary-comparison" class="nav-link active" data-scroll-target="#summary-comparison"><span class="header-section-number">20.1</span> Summary Comparison</a></li>
-  <li><a href="#reference-cell-parameterization-contr.treatment" id="toc-reference-cell-parameterization-contr.treatment" class="nav-link" data-scroll-target="#reference-cell-parameterization-contr.treatment"><span class="header-section-number">20.2</span> 1. Reference Cell Parameterization (<code>contr.treatment</code>)</a></li>
-  <li><a href="#cell-means-parameterization---1-or-0" id="toc-cell-means-parameterization---1-or-0" class="nav-link" data-scroll-target="#cell-means-parameterization---1-or-0"><span class="header-section-number">20.3</span> 2. Cell Means Parameterization (<code>- 1</code> or <code>0 +</code>)</a></li>
-  <li><a href="#unweighted-average-deviation-contr.sum" id="toc-unweighted-average-deviation-contr.sum" class="nav-link" data-scroll-target="#unweighted-average-deviation-contr.sum"><span class="header-section-number">20.4</span> 3. Unweighted Average Deviation (<code>contr.sum</code>)</a></li>
-  <li><a href="#weighted-average-deviation-weccontr.wec" id="toc-weighted-average-deviation-weccontr.wec" class="nav-link" data-scroll-target="#weighted-average-deviation-weccontr.wec"><span class="header-section-number">20.5</span> 4. Weighted Average Deviation (<code>wec::contr.wec</code>)</a></li>
-  <li><a href="#inspecting-any-design-matrix" id="toc-inspecting-any-design-matrix" class="nav-link" data-scroll-target="#inspecting-any-design-matrix"><span class="header-section-number">20.6</span> Inspecting Any Design Matrix</a></li>
+  <li><a href="#summary-comparison" id="toc-summary-comparison" class="nav-link active" data-scroll-target="#summary-comparison"><span class="header-section-number">21.1</span> Summary Comparison</a></li>
+  <li><a href="#reference-cell-parameterization-contr.treatment" id="toc-reference-cell-parameterization-contr.treatment" class="nav-link" data-scroll-target="#reference-cell-parameterization-contr.treatment"><span class="header-section-number">21.2</span> 1. Reference Cell Parameterization (<code>contr.treatment</code>)</a></li>
+  <li><a href="#cell-means-parameterization---1-or-0" id="toc-cell-means-parameterization---1-or-0" class="nav-link" data-scroll-target="#cell-means-parameterization---1-or-0"><span class="header-section-number">21.3</span> 2. Cell Means Parameterization (<code>- 1</code> or <code>0 +</code>)</a></li>
+  <li><a href="#unweighted-average-deviation-contr.sum" id="toc-unweighted-average-deviation-contr.sum" class="nav-link" data-scroll-target="#unweighted-average-deviation-contr.sum"><span class="header-section-number">21.4</span> 3. Unweighted Average Deviation (<code>contr.sum</code>)</a></li>
+  <li><a href="#weighted-average-deviation-weccontr.wec" id="toc-weighted-average-deviation-weccontr.wec" class="nav-link" data-scroll-target="#weighted-average-deviation-weccontr.wec"><span class="header-section-number">21.5</span> 4. Weighted Average Deviation (<code>wec::contr.wec</code>)</a></li>
+  <li><a href="#inspecting-any-design-matrix" id="toc-inspecting-any-design-matrix" class="nav-link" data-scroll-target="#inspecting-any-design-matrix"><span class="header-section-number">21.6</span> Inspecting Any Design Matrix</a></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./parameterization-shrinkage-sparsity.html">Supplemental</a></li><li class="breadcrumb-item"><a href="./r-categorical-parameterization.html"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Categorical Parameterization Styles in R Linear Models</span></a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./parameterization-shrinkage-sparsity.html">Supplemental</a></li><li class="breadcrumb-item"><a href="./r-categorical-parameterization.html"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Categorical Parameterization Styles in R Linear Models</span></a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Categorical Parameterization Styles in R Linear Models</span></h1>
+<h1 class="title"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Categorical Parameterization Styles in R Linear Models</span></h1>
 </div>
 
 
@@ -444,8 +450,8 @@ window.Quarto = {
 
 <p>When fitting linear models with categorical predictors in R using <code>lm()</code>, the model matrix can be parameterized in several mathematically equivalent ways. Although every parameterization yields the exact same predicted values (<span class="math inline">\(\hat{Y}\)</span>), residuals, and overall model fit (<span class="math inline">\(R^2\)</span> and <span class="math inline">\(F\)</span>-statistics), the <strong>meaning of the intercept and slope coefficients</strong> changes depending on the contrast scheme you choose.</p>
 <p>Using a three-factor additive model (<code>Y ~ X_1 + X_2 + X_3</code>) as our working example, this chapter covers the four primary parameterization styles in R.</p>
-<section id="summary-comparison" class="level2" data-number="20.1">
-<h2 data-number="20.1" class="anchored" data-anchor-id="summary-comparison"><span class="header-section-number">20.1</span> Summary Comparison</h2>
+<section id="summary-comparison" class="level2" data-number="21.1">
+<h2 data-number="21.1" class="anchored" data-anchor-id="summary-comparison"><span class="header-section-number">21.1</span> Summary Comparison</h2>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 20%">
@@ -496,8 +502,8 @@ window.Quarto = {
 </table>
 <hr>
 </section>
-<section id="reference-cell-parameterization-contr.treatment" class="level2" data-number="20.2">
-<h2 data-number="20.2" class="anchored" data-anchor-id="reference-cell-parameterization-contr.treatment"><span class="header-section-number">20.2</span> 1. Reference Cell Parameterization (<code>contr.treatment</code>)</h2>
+<section id="reference-cell-parameterization-contr.treatment" class="level2" data-number="21.2">
+<h2 data-number="21.2" class="anchored" data-anchor-id="reference-cell-parameterization-contr.treatment"><span class="header-section-number">21.2</span> 1. Reference Cell Parameterization (<code>contr.treatment</code>)</h2>
 <p>By default, R uses <strong>reference cell coding</strong> (also known as <strong>treatment contrasts</strong>).</p>
 <ul>
 <li><strong>How R Encodes It:</strong> R converts character vectors or factors into binary (<code>0</code>/<code>1</code>) dummy variables. For each categorical predictor with <span class="math inline">\(k\)</span> levels, R creates <span class="math inline">\(k - 1\)</span> indicator variables and drops the first level (sorted alphabetically by default) to act as the reference baseline.</li>
@@ -535,8 +541,8 @@ window.Quarto = {
 </div>
 <hr>
 </section>
-<section id="cell-means-parameterization---1-or-0" class="level2" data-number="20.3">
-<h2 data-number="20.3" class="anchored" data-anchor-id="cell-means-parameterization---1-or-0"><span class="header-section-number">20.3</span> 2. Cell Means Parameterization (<code>- 1</code> or <code>0 +</code>)</h2>
+<section id="cell-means-parameterization---1-or-0" class="level2" data-number="21.3">
+<h2 data-number="21.3" class="anchored" data-anchor-id="cell-means-parameterization---1-or-0"><span class="header-section-number">21.3</span> 2. Cell Means Parameterization (<code>- 1</code> or <code>0 +</code>)</h2>
 <p><strong>Cell means coding</strong> removes the intercept so that coefficients estimate group means directly rather than offsets from a reference category.</p>
 <ul>
 <li><strong>How R Encodes It:</strong> Adding <code>- 1</code> or <code>0 +</code> to the model formula suppresses <span class="math inline">\(\beta_0\)</span>.</li>
@@ -554,8 +560,8 @@ window.Quarto = {
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>lm_cell_full <span class="ot">&lt;-</span> <span class="fu">lm</span>(Y <span class="sc">~</span> X_1<span class="sc">:</span>X_2<span class="sc">:</span>X_3 <span class="sc">-</span> <span class="dv">1</span>, <span class="at">data =</span> sample_data)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <hr>
 </section>
-<section id="unweighted-average-deviation-contr.sum" class="level2" data-number="20.4">
-<h2 data-number="20.4" class="anchored" data-anchor-id="unweighted-average-deviation-contr.sum"><span class="header-section-number">20.4</span> 3. Unweighted Average Deviation (<code>contr.sum</code>)</h2>
+<section id="unweighted-average-deviation-contr.sum" class="level2" data-number="21.4">
+<h2 data-number="21.4" class="anchored" data-anchor-id="unweighted-average-deviation-contr.sum"><span class="header-section-number">21.4</span> 3. Unweighted Average Deviation (<code>contr.sum</code>)</h2>
 <p>Often called <strong>effects coding</strong> or <strong>deviation coding</strong> in traditional ANOVA textbooks, <strong>unweighted average deviation</strong> expresses each level relative to an equally weighted grand mean.</p>
 <ul>
 <li><strong>How R Encodes It:</strong> Using <code>contr.sum</code>, R codes the first <span class="math inline">\(k - 1\)</span> levels with <code>1</code> for their respective column and codes the omitted last level as <code>-1</code> across all columns for that factor. This imposes the zero-sum constraint <span class="math inline">\(\sum_{i=1}^{k} \alpha_i = 0\)</span>.</li>
@@ -592,8 +598,8 @@ window.Quarto = {
 </div>
 <hr>
 </section>
-<section id="weighted-average-deviation-weccontr.wec" class="level2" data-number="20.5">
-<h2 data-number="20.5" class="anchored" data-anchor-id="weighted-average-deviation-weccontr.wec"><span class="header-section-number">20.5</span> 4. Weighted Average Deviation (<code>wec::contr.wec</code>)</h2>
+<section id="weighted-average-deviation-weccontr.wec" class="level2" data-number="21.5">
+<h2 data-number="21.5" class="anchored" data-anchor-id="weighted-average-deviation-weccontr.wec"><span class="header-section-number">21.5</span> 4. Weighted Average Deviation (<code>wec::contr.wec</code>)</h2>
 <p>When sample sizes across categories are <strong>unbalanced</strong>, unweighted <code>contr.sum</code> shifts the intercept away from the overall sample mean of <span class="math inline">\(Y\)</span>. <strong>Weighted effect coding</strong> adjusts the constraint so that deviations are weighted by group sample sizes (<span class="math inline">\(\sum_{i=1}^{k} n_i \alpha_i = 0\)</span>).</p>
 <ul>
 <li><strong>How R Encodes It:</strong> Base R does not include a built-in contrast function for weighted deviations. Instead of coding the omitted level as <code>-1</code>, the omitted category receives weights equal to <span class="math inline">\(-n_i / n_{   ext{omitted}}\)</span>. The <code>wec</code> package automates this setup.</li>
@@ -619,8 +625,8 @@ window.Quarto = {
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm_weighted)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <hr>
 </section>
-<section id="inspecting-any-design-matrix" class="level2" data-number="20.6">
-<h2 data-number="20.6" class="anchored" data-anchor-id="inspecting-any-design-matrix"><span class="header-section-number">20.6</span> Inspecting Any Design Matrix</h2>
+<section id="inspecting-any-design-matrix" class="level2" data-number="21.6">
+<h2 data-number="21.6" class="anchored" data-anchor-id="inspecting-any-design-matrix"><span class="header-section-number">21.6</span> Inspecting Any Design Matrix</h2>
 <p>Whenever you switch parameterization styles, you can verify how R has encoded your categorical predictors by inspecting the underlying model matrix:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">model.matrix</span>(lm_ref))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
@@ -1031,7 +1037,7 @@ window.Quarto = {
 <nav class="page-navigation">
   <div class="nav-page nav-page-previous">
       <a href="./parameterization-shrinkage-sparsity.html" class="pagination-link" aria-label="Parameterization, Shrinkage, and Sparsity">
-        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Parameterization, Shrinkage, and Sparsity</span></span>
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Parameterization, Shrinkage, and Sparsity</span></span>
       </a>          
   </div>
   <div class="nav-page nav-page-next">

@@ -45,8 +45,9 @@ book:
       - "07_Explainer.qmd"
     - part: "Final Exam"
       chapters:
-      - "Final Exam.qmd"
-      - "Data generation.qmd"
+      - "Final_Exam_Draft.qmd"
+      - "Data_generation.qmd"
+      - "Parameterization_Testing.qmd"
     - part: "Supplemental"
       chapters:
       - "parameterization-shrinkage-sparsity.qmd"

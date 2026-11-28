@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>17&nbsp; Final Exam Report – DS6400 Portfolio</title>
+<title>17&nbsp; Final Exam Draft – DS6400 Portfolio</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -88,7 +88,7 @@ ul.task-list li input[type="checkbox"] {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./Final Exam.html">Final Exam</a></li><li class="breadcrumb-item"><a href="./Final Exam.html"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Final Exam Report</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./Final Exam.html">Final Exam</a></li><li class="breadcrumb-item"><a href="./Final Exam.html"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Final Exam Draft</span></a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -304,7 +304,7 @@ ul.task-list li input[type="checkbox"] {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./Final Exam.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Final Exam Report</span></span></a>
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Final Exam Draft</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -343,15 +343,27 @@ ul.task-list li input[type="checkbox"] {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">17.1</span> Introduction</a>
+  <ul class="collapse">
+  <li><a href="#key-questions" id="toc-key-questions" class="nav-link" data-scroll-target="#key-questions"><span class="header-section-number">17.1.1</span> Key Questions</a></li>
+  <li><a href="#methods-in-question" id="toc-methods-in-question" class="nav-link" data-scroll-target="#methods-in-question"><span class="header-section-number">17.1.2</span> Methods in Question</a></li>
+  <li><a href="#intended-exploration" id="toc-intended-exploration" class="nav-link" data-scroll-target="#intended-exploration"><span class="header-section-number">17.1.3</span> Intended Exploration</a></li>
+  </ul></li>
+  <li><a href="#data-generation" id="toc-data-generation" class="nav-link" data-scroll-target="#data-generation"><span class="header-section-number">17.2</span> Data Generation</a></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./Final Exam.html">Final Exam</a></li><li class="breadcrumb-item"><a href="./Final Exam.html"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Final Exam Report</span></a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./Final Exam.html">Final Exam</a></li><li class="breadcrumb-item"><a href="./Final Exam.html"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Final Exam Draft</span></a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Final Exam Report</span></h1>
+<h1 class="title"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Final Exam Draft</span></h1>
 </div>
 
 
@@ -368,8 +380,38 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
+<section id="introduction" class="level2" data-number="17.1">
+<h2 data-number="17.1" class="anchored" data-anchor-id="introduction"><span class="header-section-number">17.1</span> Introduction</h2>
+<p>In this report, we are going to explore methods of parameterization and regularization specifically for categorical predictors and regression models. The Lasso is one common method of regularization. It is particularly useful in making a model more sparse through variable selection. However, it exhibits some limitations in the categorical variable case where fusion of groups and selection of groups as a whole are of interest. The Group Lasso and methods that perform category fusion are designed to address these limitations.</p>
+<p>The parameterization of these methods also has an impact on the model that results. Many default parameterizations in the <code>R</code> language use the Reference Cell parameterizaiton, where one group is selected to be a reference for all other parameters. However, Cell Means, Unweighted Absolute Deviation, and Weighted Absolute Deviaiton are alternative methods that provide useful properties when combined with the different regularization methods mentioned above.</p>
+<section id="key-questions" class="level3" data-number="17.1.1">
+<h3 data-number="17.1.1" class="anchored" data-anchor-id="key-questions"><span class="header-section-number">17.1.1</span> Key Questions</h3>
+<p>We will explore the methods in the context of two key questions:</p>
+<ol type="1">
+<li>Variable selection: Can a method correctly identify which categorical predictors matter?
+<ul>
+<li>As an example, if we are given a set of categorical predictors such as Gender and Race to predict BMI, can we determine which of those two predictors actually have an effect?</li>
+</ul></li>
+<li>Category fusion: Can a method correctly identify categories that have identical effects?
+<ul>
+<li>Building on the previous example, if Gender is split to Male and Female, and Race is split to White, Black, Mexican, Hispanic, and Other, can we determine which, if any, of these groups within a predictor have the same effect on BMI?</li>
+</ul></li>
+</ol>
+</section>
+<section id="methods-in-question" class="level3" data-number="17.1.2">
+<h3 data-number="17.1.2" class="anchored" data-anchor-id="methods-in-question"><span class="header-section-number">17.1.2</span> Methods in Question</h3>
+<p>As stated in the opening paragraph, the methods in comparison here will be the Lasso, Group Lasso, and the category fusion method sometimes called CAS-ANOVA from Tutx, G &amp; Gertheiss, J (2016). We will walk through the math and code for implementing each of these models in the sections that follow.</p>
+</section>
+<section id="intended-exploration" class="level3" data-number="17.1.3">
+<h3 data-number="17.1.3" class="anchored" data-anchor-id="intended-exploration"><span class="header-section-number">17.1.3</span> Intended Exploration</h3>
+<p>To explore and compare the methods, we will complete simulations with a defined data generation model with 3 categorical variables. We will fit linear regression models with 3 predictors, making deliberate choices about the parameterization, and completing cross validation to select the tuning parameters for penalties. We will show visualizations and tables that help illustrate differences in predictive performance, variable selection, and recovery of the underlying category structure. All of the discussion will point back to the two key questions defined above, and we will conclude with a summary and recommendation.</p>
+</section>
+</section>
+<section id="data-generation" class="level2" data-number="17.2">
+<h2 data-number="17.2" class="anchored" data-anchor-id="data-generation"><span class="header-section-number">17.2</span> Data Generation</h2>
 
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
