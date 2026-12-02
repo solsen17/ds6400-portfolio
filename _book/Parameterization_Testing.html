@@ -1007,7 +1007,7 @@ window.Quarto = {
 + \beta_{1}*I(X_1 = 2) + \beta_{2}*I(X_1 = 3) \\
 + \beta_{3}*I(X_2 = 2) + \beta_{4}*I(X_2 = 3) + \beta_{5}*I(X_2 = 4) \\
 + \beta_{6}*I(X_2 = 5) + \beta_{7}*I(X_2 = 6) + \beta_{8}*I(X_2 = 7) \\
-+ \beta_{8}*I(X_2 = 8) + \beta_{9}*I(X_2 = 9) + \beta_{11}*I(X_2 = 10) \\
++ \beta_{9}*I(X_2 = 8) + \beta_{10}*I(X_2 = 9) + \beta_{11}*I(X_2 = 10) \\
 + \beta_{12}*I(X_3 = 2) + \beta_{13}*I(X_3 = 3) + \beta_{14}*I(X_3 = 4) \\
 + \beta_{15}*I(X_3 = 5) + \beta_{16}*I(X_3 = 6) + \beta_{17}*I(X_3 = 7) \\
 + \beta_{18}*I(X_3 = 8) + \beta_{19}*I(X_3 = 9) + \beta_{20}*I(X_3 = 10) \\
@@ -1017,7 +1017,7 @@ window.Quarto = {
 \]</span></p>
 <ul>
 <li>Where the <span class="math inline">\(\beta_0\)</span> intercept term represents the mean of the baseline group combination, in this case <span class="math inline">\(\mu_{1,1,1}\)</span>.</li>
-<li>Each <span class="math inline">\(\beta_k\)</span> represents the avarage difference in <span class="math inline">\(Y\)</span> between a specific category and that variable’s reference baseline, holding the other predictors constant.</li>
+<li>Each <span class="math inline">\(\beta_k\)</span> represents the average difference in <span class="math inline">\(Y\)</span> between a specific category and that variable’s reference baseline, holding the other predictors constant.</li>
 </ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>lm1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(Y <span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data)</span>
@@ -1075,10 +1075,1036 @@ F-statistic: 5.254 on 30 and 169 DF,  p-value: 1.044e-12</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 31</code></pre>
 </div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">model.matrix</span>(Y <span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data) <span class="sc">|&gt;</span> <span class="fu">head</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  (Intercept) X_12 X_13 X_22 X_23 X_24 X_25 X_26 X_27 X_28 X_29 X_210 X_32 X_33
+1           1    1    0    0    0    0    0    0    0    0    0     1    0    0
+2           1    0    0    0    0    0    0    0    0    0    0     1    0    0
+3           1    1    0    0    0    1    0    0    0    0    0     0    0    0
+4           1    0    1    0    0    0    0    0    0    0    1     0    0    0
+5           1    0    1    0    0    0    0    1    0    0    0     0    0    0
+6           1    0    1    0    0    0    0    0    0    0    1     0    0    0
+  X_34 X_35 X_36 X_37 X_38 X_39 X_310 X_311 X_312 X_313 X_314 X_315 X_316 X_317
+1    0    0    0    0    0    0     0     0     0     0     0     0     0     0
+2    0    0    0    0    0    1     0     0     0     0     0     0     0     0
+3    0    0    0    0    0    1     0     0     0     0     0     0     0     0
+4    0    0    0    0    0    0     0     0     0     0     0     1     0     0
+5    0    0    0    0    0    0     0     0     0     0     0     0     0     1
+6    0    0    0    0    0    0     1     0     0     0     0     0     0     0
+  X_318 X_319 X_320
+1     1     0     0
+2     0     0     0
+3     0     0     0
+4     0     0     0
+5     0     0     0
+6     0     0     0</code></pre>
 </div>
-<p>As expected, we see 31 parameters here. Interesting to note that the model by default shows the coefficients with significance are (mostly) all in the <span class="math inline">\(X_2\)</span> family. We’re on the right track!</p>
+</div>
+<section id="notes-of-importance" class="level4" data-number="19.1.2.1">
+<h4 data-number="19.1.2.1" class="anchored" data-anchor-id="notes-of-importance"><span class="header-section-number">19.1.2.1</span> Notes of importance:</h4>
+<ol type="1">
+<li>As expected, we see 31 parameters here.</li>
+<li>We’ll also see in the design matrix exactly how these categorical variables were split up.</li>
+<li>Interesting to note that the model by default shows the coefficients with significance are (mostly) all in the <span class="math inline">\(X_2\)</span> family. We’re on the right track!</li>
+</ol>
+</section>
+<section id="apply-the-lasso-with-reference-cell-parameterization" class="level4" data-number="19.1.2.2">
+<h4 data-number="19.1.2.2" class="anchored" data-anchor-id="apply-the-lasso-with-reference-cell-parameterization"><span class="header-section-number">19.1.2.2</span> Apply the Lasso with Reference Cell Parameterization</h4>
+<p>So what does it look like if we apply the lasso to this?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># import glmnet</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(glmnet)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Reproducibility seed</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">17</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Save the additive model for later use</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>add_model <span class="ot">&lt;-</span> Y <span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Build the full X design matrix and drop the intercept column for glmnet</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>X_full <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(add_model, <span class="at">data =</span> sample_data)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>X_preds <span class="ot">&lt;-</span> X_full[, <span class="sc">-</span><span class="dv">1</span>]</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Save the outcome predictor</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>Y <span class="ot">&lt;-</span> sample_data<span class="sc">$</span>Y</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="co"># By default, the penalty factor is assigned to all predictor columns</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>cv_lasso <span class="ot">&lt;-</span> <span class="fu">cv.glmnet</span>(X_preds, Y, <span class="at">alpha =</span> <span class="dv">1</span>, <span class="at">nfolds =</span> <span class="dv">10</span>) <span class="co">#, standardize = FALSE)</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(cv_lasso)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Parameterization_Testing_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="st">`</span><span class="at">lambda.min</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(cv_lasso<span class="sc">$</span>lambda.min, <span class="dv">4</span>), <span class="st">`</span><span class="at">lambda.1se</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(cv_lasso<span class="sc">$</span>lambda<span class="fl">.1</span>se, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lambda.min lambda.1se 
+    0.0150     0.1062 </code></pre>
+</div>
+</div>
+<p>I’m going to go with the 1se lambda in this case because it is the largest <span class="math inline">\(\lambda\)</span> value within one standard error of the minimum, which will produce a simpler model (more terms dropped out) and it’s close enough to the minimum.</p>
+<p>Let’s take a look at the resulting model that was produced.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Coefficients at lambda.1se with '.' representing 0</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>B_1se <span class="ot">&lt;-</span> <span class="fu">coef</span>(cv_lasso, <span class="at">s =</span> <span class="st">"lambda.1se"</span>)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>B_1se</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>31 x 1 sparse Matrix of class "dgCMatrix"
+             lambda.1se
+(Intercept)  1.42750769
+X_12         .         
+X_13         .         
+X_22         .         
+X_23         .         
+X_24         0.07267163
+X_25         .         
+X_26         0.38506110
+X_27         0.97644511
+X_28         0.81383058
+X_29         0.98486114
+X_210        1.14902052
+X_32         .         
+X_33        -0.18151339
+X_34         .         
+X_35         .         
+X_36         .         
+X_37         .         
+X_38         .         
+X_39         0.09186971
+X_310        .         
+X_311        .         
+X_312        .         
+X_313        .         
+X_314        .         
+X_315        .         
+X_316       -0.28116670
+X_317        .         
+X_318        .         
+X_319        0.18544349
+X_320        .         </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Side-by-side with OLS</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>compare_ref <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">term      =</span> <span class="fu">rownames</span>(B_1se),</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">ols       =</span> <span class="fu">round</span>(<span class="fu">coef</span>(lm1), <span class="dv">3</span>),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">lasso_1se =</span> <span class="fu">round</span>(<span class="fu">as.numeric</span>(B_1se), <span class="dv">3</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>compare_ref <span class="sc">|&gt;</span> <span class="fu">gt</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="kgzwzwwvvd" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#kgzwzwwvvd table {
+  font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#kgzwzwwvvd thead, #kgzwzwwvvd tbody, #kgzwzwwvvd tfoot, #kgzwzwwvvd tr, #kgzwzwwvvd td, #kgzwzwwvvd th {
+  border-style: none;
+}
+
+#kgzwzwwvvd p {
+  margin: 0;
+  padding: 0;
+}
+
+#kgzwzwwvvd .gt_table {
+  display: table;
+  border-collapse: collapse;
+  line-height: normal;
+  margin-left: auto;
+  margin-right: auto;
+  color: #333333;
+  font-size: 16px;
+  font-weight: normal;
+  font-style: normal;
+  background-color: #FFFFFF;
+  width: auto;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #A8A8A8;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #A8A8A8;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_caption {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#kgzwzwwvvd .gt_title {
+  color: #333333;
+  font-size: 125%;
+  font-weight: initial;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-color: #FFFFFF;
+  border-bottom-width: 0;
+}
+
+#kgzwzwwvvd .gt_subtitle {
+  color: #333333;
+  font-size: 85%;
+  font-weight: initial;
+  padding-top: 3px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-color: #FFFFFF;
+  border-top-width: 0;
+}
+
+#kgzwzwwvvd .gt_heading {
+  background-color: #FFFFFF;
+  text-align: center;
+  border-bottom-color: #FFFFFF;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_bottom_border {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_col_headings {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_col_heading {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 5px;
+  padding-bottom: 6px;
+  padding-left: 5px;
+  padding-right: 5px;
+  overflow-x: hidden;
+}
+
+#kgzwzwwvvd .gt_column_spanner_outer {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#kgzwzwwvvd .gt_column_spanner_outer:first-child {
+  padding-left: 0;
+}
+
+#kgzwzwwvvd .gt_column_spanner_outer:last-child {
+  padding-right: 0;
+}
+
+#kgzwzwwvvd .gt_column_spanner {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  overflow-x: hidden;
+  display: inline-block;
+  width: 100%;
+}
+
+#kgzwzwwvvd .gt_spanner_row {
+  border-bottom-style: hidden;
+}
+
+#kgzwzwwvvd .gt_group_heading {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  text-align: left;
+}
+
+#kgzwzwwvvd .gt_empty_group_heading {
+  padding: 0.5px;
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: middle;
+}
+
+#kgzwzwwvvd .gt_from_md > :first-child {
+  margin-top: 0;
+}
+
+#kgzwzwwvvd .gt_from_md > :last-child {
+  margin-bottom: 0;
+}
+
+#kgzwzwwvvd .gt_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 10px;
+  border-top-style: solid;
+  border-top-width: 1px;
+  border-top-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  overflow-x: hidden;
+}
+
+#kgzwzwwvvd .gt_stub {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#kgzwzwwvvd .gt_stub_row_group {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+  vertical-align: top;
+}
+
+#kgzwzwwvvd .gt_row_group_first td {
+  border-top-width: 2px;
+}
+
+#kgzwzwwvvd .gt_row_group_first th {
+  border-top-width: 2px;
+}
+
+#kgzwzwwvvd .gt_summary_row {
+  color: #333333;
+  background-color: #FFFFFF;
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#kgzwzwwvvd .gt_first_summary_row {
+  border-top-style: solid;
+  border-top-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_first_summary_row.thick {
+  border-top-width: 2px;
+}
+
+#kgzwzwwvvd .gt_last_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_grand_summary_row {
+  color: #333333;
+  background-color: #FFFFFF;
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#kgzwzwwvvd .gt_first_grand_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-style: double;
+  border-top-width: 6px;
+  border-top-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_last_grand_summary_row_top {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: double;
+  border-bottom-width: 6px;
+  border-bottom-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_striped {
+  background-color: rgba(128, 128, 128, 0.05);
+}
+
+#kgzwzwwvvd .gt_table_body {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_footnotes {
+  color: #333333;
+  background-color: #FFFFFF;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_footnote {
+  margin: 0px;
+  font-size: 90%;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#kgzwzwwvvd .gt_sourcenotes {
+  color: #333333;
+  background-color: #FFFFFF;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#kgzwzwwvvd .gt_sourcenote {
+  font-size: 90%;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#kgzwzwwvvd .gt_left {
+  text-align: left;
+}
+
+#kgzwzwwvvd .gt_center {
+  text-align: center;
+}
+
+#kgzwzwwvvd .gt_right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#kgzwzwwvvd .gt_font_normal {
+  font-weight: normal;
+}
+
+#kgzwzwwvvd .gt_font_bold {
+  font-weight: bold;
+}
+
+#kgzwzwwvvd .gt_font_italic {
+  font-style: italic;
+}
+
+#kgzwzwwvvd .gt_super {
+  font-size: 65%;
+}
+
+#kgzwzwwvvd .gt_footnote_marks {
+  font-size: 75%;
+  vertical-align: 0.4em;
+  position: initial;
+}
+
+#kgzwzwwvvd .gt_asterisk {
+  font-size: 100%;
+  vertical-align: 0;
+}
+
+#kgzwzwwvvd .gt_indent_1 {
+  text-indent: 5px;
+}
+
+#kgzwzwwvvd .gt_indent_2 {
+  text-indent: 10px;
+}
+
+#kgzwzwwvvd .gt_indent_3 {
+  text-indent: 15px;
+}
+
+#kgzwzwwvvd .gt_indent_4 {
+  text-indent: 20px;
+}
+
+#kgzwzwwvvd .gt_indent_5 {
+  text-indent: 25px;
+}
+
+#kgzwzwwvvd .katex-display {
+  display: inline-flex !important;
+  margin-bottom: 0.75em !important;
+}
+
+#kgzwzwwvvd div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+  height: 0px !important;
+}
+</style>
+
+<table class="gt_table caption-top table table-sm table-striped small" data-quarto-bootstrap="false">
+<thead>
+<tr class="gt_col_headings header">
+<th id="term" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col">term</th>
+<th id="ols" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">ols</th>
+<th id="lasso_1se" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">lasso_1se</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">(Intercept)</td>
+<td class="gt_row gt_right" headers="ols">0.752</td>
+<td class="gt_row gt_right" headers="lasso_1se">1.428</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_12</td>
+<td class="gt_row gt_right" headers="ols">-0.013</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_13</td>
+<td class="gt_row gt_right" headers="ols">0.091</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_22</td>
+<td class="gt_row gt_right" headers="ols">1.103</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_23</td>
+<td class="gt_row gt_right" headers="ols">0.964</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_24</td>
+<td class="gt_row gt_right" headers="ols">1.671</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.073</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_25</td>
+<td class="gt_row gt_right" headers="ols">1.041</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_26</td>
+<td class="gt_row gt_right" headers="ols">1.865</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.385</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_27</td>
+<td class="gt_row gt_right" headers="ols">2.566</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.976</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_28</td>
+<td class="gt_row gt_right" headers="ols">2.396</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.814</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_29</td>
+<td class="gt_row gt_right" headers="ols">2.427</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.985</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_210</td>
+<td class="gt_row gt_right" headers="ols">2.688</td>
+<td class="gt_row gt_right" headers="lasso_1se">1.149</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_32</td>
+<td class="gt_row gt_right" headers="ols">-0.627</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_33</td>
+<td class="gt_row gt_right" headers="ols">-1.279</td>
+<td class="gt_row gt_right" headers="lasso_1se">-0.182</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_34</td>
+<td class="gt_row gt_right" headers="ols">-1.241</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_35</td>
+<td class="gt_row gt_right" headers="ols">-0.305</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_36</td>
+<td class="gt_row gt_right" headers="ols">-0.729</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_37</td>
+<td class="gt_row gt_right" headers="ols">-1.107</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_38</td>
+<td class="gt_row gt_right" headers="ols">-0.515</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_39</td>
+<td class="gt_row gt_right" headers="ols">-0.216</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.092</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_310</td>
+<td class="gt_row gt_right" headers="ols">-0.609</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_311</td>
+<td class="gt_row gt_right" headers="ols">-0.587</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_312</td>
+<td class="gt_row gt_right" headers="ols">-0.621</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_313</td>
+<td class="gt_row gt_right" headers="ols">-1.075</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_314</td>
+<td class="gt_row gt_right" headers="ols">-0.435</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_315</td>
+<td class="gt_row gt_right" headers="ols">-0.545</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_316</td>
+<td class="gt_row gt_right" headers="ols">-1.226</td>
+<td class="gt_row gt_right" headers="lasso_1se">-0.281</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_317</td>
+<td class="gt_row gt_right" headers="ols">-0.586</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_318</td>
+<td class="gt_row gt_right" headers="ols">-0.350</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="term">X_319</td>
+<td class="gt_row gt_right" headers="ols">0.013</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.185</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="term">X_320</td>
+<td class="gt_row gt_right" headers="ols">-0.179</td>
+<td class="gt_row gt_right" headers="lasso_1se">0.000</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Just the surviving terms</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">subset</span>(compare_ref, lasso_1se <span class="sc">!=</span> <span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                   term    ols lasso_1se
+(Intercept) (Intercept)  0.752     1.428
+X_24               X_24  1.671     0.073
+X_26               X_26  1.865     0.385
+X_27               X_27  2.566     0.976
+X_28               X_28  2.396     0.814
+X_29               X_29  2.427     0.985
+X_210             X_210  2.688     1.149
+X_33               X_33 -1.279    -0.182
+X_39               X_39 -0.216     0.092
+X_316             X_316 -1.226    -0.281
+X_319             X_319  0.013     0.185</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Number of nonzero coefficients at lambda.1se</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>cv_lasso<span class="sc">$</span>nzero[cv_lasso<span class="sc">$</span>index[<span class="st">"1se"</span>, ]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 10</code></pre>
+</div>
+</div>
+<p>Everything above shows us what coefficients were set to zero and we’ll talk briefly about what that means here.</p>
+<p>When we look at which values have been removed, we see that <span class="math inline">\(X_1\)</span> has been fully removed. <span class="math inline">\(X_2\)</span> has levels 4, 6, 7, 8, 9, and 10 kept, while 2, 3, and 5 are set to 0. <span class="math inline">\(X_3\)</span> has 4 levels kept with small values (3, 9, 16, 19), which are false positives.</p>
+<p>An important note here, which will also make sense in the following sentences, is that the lasso shrinks each level toward the reference level, never toward the other levels.</p>
+<p>The intercept term is set to 1.43 and it represents the model’s prediction for any observation whose remaining coefficients are all zero. In this case, that means any level of <span class="math inline">\(X_1\)</span>, which was dropped out of the model entirely, <span class="math inline">\(X_2 \in {1, 2, 3, 5}\)</span>, and <span class="math inline">\(X_3\)</span> outside <span class="math inline">\({3, 9, 16, 19}\)</span>. Since lasso shrinks the surviving coefficients toward zero, the intercept is pulled toward <span class="math inline">\(\bar y\)</span> (<span class="math inline">\(\hat\beta_0 = \bar y - \sum_j \bar x_j \hat\beta_j\)</span>).</p>
+<p>For every coefficient that has been set to 0, this means that level is merged with the reference level. For example, <span class="math inline">\(\hat\beta{X_2 = 2} = 0\)</span> means the model treats level 2 of <span class="math inline">\(X_2\)</span> the same as level 1.</p>
+<p>We know that from the true data generation model, that grouping is not correct. The true mean for level 2 is 1 and the true mean for level 1 is 0.5, so they should not be grouped together into a single coefficient.</p>
+<p>This behaivor is a mark of reference cell coding combined with the lasso. Our outcomes are largely dependent upon which level is chosen as the reference.</p>
+<p>This is good reasoning for exploring the other parameterizations as well as group and fusion methods.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Coefficient path with the chosen lambda marked</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(cv_lasso<span class="sc">$</span>glmnet.fit, <span class="at">xvar =</span> <span class="st">"lambda"</span>, <span class="at">label =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">v =</span> <span class="sc">-</span><span class="fu">log</span>(cv_lasso<span class="sc">$</span>lambda<span class="fl">.1</span>se), <span class="at">lty =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Parameterization_Testing_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The plot above shows a vertical line at the selected <span class="math inline">\(\lambda_{1se}\)</span> value. To read the plot, we look at where each curve (representing a coefficient’s value in the model) crosses the dashed line. Curves that are at 0 where they cross have been dropped from the model.</p>
+<p>(alternative plot recommended by Claude)</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2); <span class="fu">library</span>(dplyr); <span class="fu">library</span>(tidyr)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>b_1se <span class="ot">&lt;-</span> <span class="fu">coef</span>(cv_lasso, <span class="at">s =</span> <span class="st">"lambda.1se"</span>)[<span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>]   <span class="co"># drop intercept</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>keep  <span class="ot">&lt;-</span> b_1se <span class="sc">!=</span> <span class="dv">0</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>x_1se <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fu">log</span>(cv_lasso<span class="sc">$</span>lambda<span class="fl">.1</span>se)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="co">#points(rep(x_1se, sum(keep)), b_1se[keep], pch = 19)</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="co">#text(x_1se, b_1se[keep], names(b_1se)[keep], pos = 2, cex = 0.8)</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> cv_lasso<span class="sc">$</span>glmnet.fit</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>path_df <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(fit<span class="sc">$</span>beta) <span class="sc">|&gt;</span> <span class="fu">t</span>() <span class="sc">|&gt;</span> <span class="fu">as.data.frame</span>() <span class="sc">|&gt;</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">lambda =</span> fit<span class="sc">$</span>lambda) <span class="sc">|&gt;</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>lambda, <span class="at">names_to =</span> <span class="st">"term"</span>, <span class="at">values_to =</span> <span class="st">"estimate"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">variable =</span> <span class="fu">substr</span>(term, <span class="dv">1</span>, <span class="dv">3</span>))</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>b_df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">term =</span> <span class="fu">names</span>(b_1se), <span class="at">estimate =</span> b_1se) <span class="sc">|&gt;</span></span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(estimate <span class="sc">!=</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">variable =</span> <span class="fu">substr</span>(term, <span class="dv">1</span>, <span class="dv">3</span>))</span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(path_df, <span class="fu">aes</span>(<span class="sc">-</span><span class="fu">log</span>(lambda), estimate, <span class="at">group =</span> term, <span class="at">color =</span> variable)) <span class="sc">+</span></span>
+<span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb20-23"><a href="#cb20-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> x_1se, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb20-24"><a href="#cb20-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> b_df, <span class="fu">aes</span>(<span class="at">x =</span> x_1se), <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb20-25"><a href="#cb20-25" aria-hidden="true" tabindex="-1"></a>  ggrepel<span class="sc">::</span><span class="fu">geom_text_repel</span>(<span class="at">data =</span> b_df, <span class="fu">aes</span>(<span class="at">x =</span> x_1se, <span class="at">label =</span> term),</span>
+<span id="cb20-26"><a href="#cb20-26" aria-hidden="true" tabindex="-1"></a>            <span class="at">hjust =</span> <span class="fl">1.15</span>, <span class="at">size =</span> <span class="dv">3</span>, <span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb20-27"><a href="#cb20-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="fu">expression</span>(<span class="sc">-</span><span class="fu">log</span>(lambda)), <span class="at">y =</span> <span class="st">"Coefficient"</span>, <span class="at">color =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb20-28"><a href="#cb20-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Parameterization_Testing_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>This is a neat way to visualize which categories are in the model at the selected lambda point, and they’re colored by which predictor they are associated with.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Predictions at lambda.1se</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>yhat_1se <span class="ot">&lt;-</span> <span class="fu">predict</span>(cv_lasso, <span class="at">newx =</span> X_preds, <span class="at">s =</span> <span class="st">"lambda.1se"</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>yhat_1se</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    lambda.1se
+1     2.576528
+2     2.668398
+3     1.592049
+4     2.412369
+5     1.812569
+6     2.412369
+7     2.403953
+8     1.427508
+9     1.427508
+10    1.531402
+11    1.427508
+12    1.427508
+13    1.427508
+14    1.519377
+15    2.403953
+16    2.576528
+17    2.403953
+18    2.576528
+19    2.403953
+20    2.222439
+21    1.998012
+22    1.812569
+23    1.500179
+24    2.333208
+25    1.427508
+26    1.612951
+27    2.241338
+28    2.403953
+29    2.576528
+30    2.241338
+31    2.230855
+32    1.812569
+33    2.241338
+34    1.427508
+35    2.241338
+36    1.427508
+37    2.576528
+38    1.904438
+39    2.412369
+40    2.576528
+41    2.412369
+42    1.427508
+43    1.245994
+44    1.592049
+45    1.427508
+46    1.812569
+47    1.427508
+48    2.241338
+49    2.504239
+50    1.612951
+51    1.427508
+52    1.427508
+53    1.427508
+54    2.597812
+55    2.059825
+56    2.597812
+57    1.904438
+58    1.519377
+59    1.500179
+60    2.241338
+61    1.427508
+62    2.576528
+63    1.427508
+64    1.427508
+65    2.412369
+66    1.500179
+67    2.576528
+68    1.812569
+69    2.576528
+70    1.427508
+71    1.500179
+72    1.427508
+73    1.500179
+74    2.241338
+75    2.403953
+76    1.427508
+77    2.412369
+78    1.427508
+79    1.427508
+80    2.412369
+81    1.427508
+82    2.403953
+83    2.576528
+84    1.146341
+85    2.403953
+86    1.427508
+87    2.412369
+88    2.241338
+89    2.576528
+90    2.395015
+91    2.241338
+92    2.412369
+93    2.504239
+94    2.761972
+95    1.427508
+96    2.576528
+97    1.427508
+98    1.812569
+99    1.427508
+100   2.222439
+101   1.146341
+102   2.412369
+103   1.812569
+104   2.403953
+105   1.427508
+106   1.500179
+107   1.812569
+108   2.412369
+109   1.427508
+110   1.427508
+111   2.403953
+112   1.685623
+113   2.412369
+114   1.812569
+115   2.241338
+116   1.427508
+117   1.427508
+118   1.500179
+119   1.812569
+120   2.576528
+121   1.427508
+122   1.427508
+123   2.403953
+124   2.576528
+125   2.241338
+126   1.500179
+127   2.576528
+128   1.146341
+129   2.576528
+130   1.427508
+131   1.245994
+132   1.427508
+133   1.427508
+134   1.812569
+135   1.427508
+136   1.427508
+137   1.427508
+138   2.576528
+139   2.241338
+140   1.500179
+141   1.427508
+142   1.812569
+143   2.576528
+144   1.245994
+145   2.412369
+146   1.500179
+147   2.412369
+148   1.427508
+149   2.576528
+150   1.812569
+151   1.427508
+152   1.427508
+153   2.403953
+154   2.403953
+155   1.427508
+156   2.412369
+157   1.500179
+158   1.427508
+159   1.146341
+160   1.904438
+161   2.412369
+162   1.812569
+163   1.612951
+164   2.576528
+165   2.576528
+166   1.427508
+167   2.412369
+168   2.576528
+169   1.500179
+170   2.403953
+171   1.427508
+172   2.495822
+173   1.427508
+174   1.500179
+175   2.576528
+176   1.500179
+177   1.427508
+178   1.531402
+179   1.531402
+180   1.812569
+181   1.427508
+182   1.812569
+183   1.812569
+184   1.500179
+185   1.427508
+186   2.576528
+187   1.427508
+188   1.427508
+189   1.427508
+190   1.318666
+191   1.500179
+192   2.576528
+193   1.427508
+194   1.146341
+195   2.576528
+196   2.576528
+197   1.427508
+198   2.426782
+199   1.427508
+200   1.960172</code></pre>
+</div>
+</div>
+<p>Is this for calculating the MSE?</p>
 
 
+</section>
 </section>
 </section>
 

@@ -82,6 +82,7 @@ par(mfrow = c(1, 3))
 plot(Y ~ X_1, data = sample_data, xlab = expression(X[1]), ylab = 'Y', ylim = yl)
 plot(Y ~ X_2, data = sample_data, xlab = expression(X[2]), ylab = '', ylim = yl)
 plot(Y ~ X_3, data = sample_data, xlab = expression(X[3]), ylab = '', ylim = yl)
+par(mfrow = c(1, 1))
 
 ```
 

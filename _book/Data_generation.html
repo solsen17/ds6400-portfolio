@@ -543,11 +543,15 @@ window.Quarto = {
 </figure>
 </div>
 </div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 <p>What happens if we just threw the linear model at this?</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>lm1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(Y <span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm1)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>lm1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(Y <span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm1)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
@@ -603,7 +607,7 @@ F-statistic: 5.254 on 30 and 169 DF,  p-value: 1.044e-12</code></pre>
 <p><span class="math display">\[E[y|X] = B0 + B1*X1 + B2*X2 + B3*X3\]</span>, but what really happened was categorical variables rather than continuous variables.</p>
 <p>This was an additive model with no interaction terms. Under the hood, R made a design matrix <span class="math inline">\(X\)</span>. Check out what it looks like below:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">model.matrix</span>(Y <span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data) <span class="sc">|&gt;</span> <span class="fu">head</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">model.matrix</span>(Y <span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data) <span class="sc">|&gt;</span> <span class="fu">head</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>  (Intercept) X_12 X_13 X_22 X_23 X_24 X_25 X_26 X_27 X_28 X_29 X_210 X_32 X_33
 1           1    1    0    0    0    0    0    0    0    0    0     1    0    0
@@ -635,8 +639,8 @@ F-statistic: 5.254 on 30 and 169 DF,  p-value: 1.044e-12</code></pre>
 <p>[INCORRECT - this would be for a situation with continuous variables, but we’re categorical] This model is <span class="math display">\[E[y|X] = B1*X1 + B2*X2 + B3*X3 + B12*X1*X2 + B13*X1*X3 + B23*X2*X3\]</span>, where we’ve taken away the intercept term and made an interaction term between each combination of predictors.</p>
 <p>So this model is actually…</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>lm_cell_full <span class="ot">&lt;-</span> <span class="fu">lm</span>(Y <span class="sc">~</span> X_1<span class="sc">:</span>X_2<span class="sc">:</span>X_3 <span class="sc">-</span> <span class="dv">1</span>, <span class="at">data =</span> sample_data)</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm_cell_full)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>lm_cell_full <span class="ot">&lt;-</span> <span class="fu">lm</span>(Y <span class="sc">~</span> X_1<span class="sc">:</span>X_2<span class="sc">:</span>X_3 <span class="sc">-</span> <span class="dv">1</span>, <span class="at">data =</span> sample_data)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm_cell_full)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
@@ -1255,7 +1259,7 @@ Residual standard error: 0.868 on 31 degrees of freedom
 Multiple R-squared:  0.9786,    Adjusted R-squared:  0.8618 
 F-statistic: 8.382 on 169 and 31 DF,  p-value: 1.226e-09</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">model.matrix</span>(Y <span class="sc">~</span> X_1<span class="sc">:</span>X_2<span class="sc">:</span>X_3 <span class="sc">-</span> <span class="dv">1</span>, <span class="at">data =</span> sample_data) <span class="sc">|&gt;</span> <span class="fu">head</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">model.matrix</span>(Y <span class="sc">~</span> X_1<span class="sc">:</span>X_2<span class="sc">:</span>X_3 <span class="sc">-</span> <span class="dv">1</span>, <span class="at">data =</span> sample_data) <span class="sc">|&gt;</span> <span class="fu">head</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>  X_11:X_21:X_31 X_12:X_21:X_31 X_13:X_21:X_31 X_11:X_22:X_31 X_12:X_22:X_31
 1              0              0              0              0              0
@@ -2221,11 +2225,11 @@ F-statistic: 8.382 on 169 and 31 DF,  p-value: 1.226e-09</code></pre>
 <p>I’m actually not sure that i’m interpreting this right / understanding what’s getting created… I’m not! more research to do…</p>
 <p>Take a look at this later…</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>X_t <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data)[, <span class="sc">-</span><span class="dv">1</span>]</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>X_s <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data,</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>        <span class="at">contrasts.arg =</span> <span class="fu">list</span>(<span class="at">X_1 =</span> contr.sum, <span class="at">X_2 =</span> contr.sum, <span class="at">X_3 =</span> contr.sum))[, <span class="sc">-</span><span class="dv">1</span>]</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>X_s <span class="sc">|&gt;</span> <span class="fu">head</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>X_t <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data)[, <span class="sc">-</span><span class="dv">1</span>]</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>X_s <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data,</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>        <span class="at">contrasts.arg =</span> <span class="fu">list</span>(<span class="at">X_1 =</span> contr.sum, <span class="at">X_2 =</span> contr.sum, <span class="at">X_3 =</span> contr.sum))[, <span class="sc">-</span><span class="dv">1</span>]</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>X_s <span class="sc">|&gt;</span> <span class="fu">head</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>  X_11 X_12 X_21 X_22 X_23 X_24 X_25 X_26 X_27 X_28 X_29 X_31 X_32 X_33 X_34
 1    0    1   -1   -1   -1   -1   -1   -1   -1   -1   -1    0    0    0    0

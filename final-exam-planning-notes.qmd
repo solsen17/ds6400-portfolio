@@ -1,0 +1,186 @@
+---
+title: "Final Exam Planning Notes (Simulation 1)"
+date: 2026-11-25
+---
+
+Working notes from a planning session on the final exam. The exam is due **Wednesday, December 9, 11:59 PM**, as a portfolio chapter pushed to GitHub.
+
+## The assignment in one paragraph
+
+Simulate 500 or more datasets (N = 200) from a known model. Three categorical predictors: X1 has 3 levels, X2 has 10, X3 has 20. Only X2 matters, and its levels form four true groups: {1}, {2,3}, {4,5,6}, {7–10}, with means 0.5, 1, 1.75 and 2.75. X1 and X3 are noise, and ε ~ N(0, 1). Compare at least three methods on two questions:
+
+- **Variable selection:** does the method keep X2 and drop X1 and X3?
+- **Category fusion:** does it merge X2's levels into the right four groups?
+
+Prediction, selection and structure recovery must be reported **separately**, and every metric must be justified. Tuning may not use knowledge of the true model.
+
+## Thinking about the simulation
+
+- With real data you can only check prediction. In a simulation you **know the truth**, so you can score whether each method recovered it.
+- One dataset could be a lucky or unlucky draw. Repeating 500 times gives the **distribution** of each method's behavior.
+
+## Decisions made so far
+
+| Decision | Choice | Notes |
+|---|---|---|
+| Simulation | Simulation 1 only | |
+| Methods | Standard lasso, group lasso, fused lasso (nominal) | Regression tree if time allows. Add **OLS** as an unpenalized baseline. |
+| Nominal vs ordinal | **Nominal** (all pairwise differences) | Ordinal would use knowledge that the true groups are adjacent. Possibly a sensitivity check. |
+| Coding | **Deviation (sum-to-zero) coding** throughout | Justification below. |
+| Interactions | **None** (main effects only) | Confirm with professor. The saturated model isn't estimable (see below). |
+| Prediction metric | **Test MSE** on a large, freshly generated test set | Do not split the 200 training observations. |
+| X generation | Uniform, independent, fresh X's each replicate | State this as an assumption. |
+
+## Key points on parameterization
+
+**Core idea:** a coding is just a way of writing the same level means as coefficients. The penalty is computed from those coefficients. **If the penalty, written in terms of level means, is the same under every coding, the coding doesn't change the fit.** If not, it does.
+
+Toy example: 3 levels with means 1, 1, 3.
+
+| Coding | Coefficients | Lasso Σ\|β\| | Group lasso ‖β‖₂ (no orthonormalization) | Fused Σ\|μᵢ − μⱼ\| |
+|---|---|---|---|---|
+| Reference, level 1 baseline | (0, 2) | 2 | 2 | 4 |
+| Reference, level 3 baseline | (−2, −2) | 4 | 2.83 | 4 |
+| Sum-to-zero (`contr.sum`) | (−⅔, −⅔) | 4/3 | 0.94 | 4 |
+
+- **OLS:** coding changes only interpretation; the fitted values are identical.
+- **Lasso:** coding **changes the fit.** Under deviation coding, zero means "this level equals the average of the level effects." The lasso can only fuse levels *at zero*, so it can recover at most one group.
+    - With `contr.sum`, the last level is implied as −(sum of the others) and is never penalized directly, so the penalty is slightly asymmetric. Mention this.
+    - Decide and justify `glmnet`'s `standardize` setting. Standardizing −1/0/1 columns changes how hard each level is penalized.
+- **Group lasso:**
+    - `grpreg` orthonormalizes each group by default, so its fit doesn't depend on the coding.
+    - `gglasso` (I believe) doesn't, so the coding *does* matter there. Check `?gglasso`.
+    - **Recommendation:** use `grpreg`.
+- **Fused lasso:** penalizes differences between level means, which are the same under any coding, so the fit doesn't depend on the coding. If all levels fuse, sum-to-zero forces them all to 0, so the variable drops out automatically.
+    - Caveat: some implementations add an extra lasso term (a second λ), and that part does depend on the coding.
+- **So why choose a coding at all?**
+    1. It affects the lasso.
+    2. It gives one consistent scale for **reporting** coefficients across methods.
+    3. Explaining why it matters for the lasso but not the others is exactly what the rubric's parameterization item tests.
+
+**True X2 values under deviation coding** (unweighted mean = 1.875):
+
+| Level group | Deviation |
+|---|---|
+| {1} | −1.375 |
+| {2, 3} | −0.875 |
+| {4, 5, 6} | −0.125 |
+| {7, 8, 9, 10} | +0.875 |
+
+- No X2 deviation is truly zero.
+- X1 and X3 deviations are all zero **under any coding**, so the right answer for selection doesn't depend on the coding. Only X2's true sparsity does.
+
+**Under reference coding, sparsity depends on the baseline:**
+
+- Level 1 as baseline: no X2 coefficients are truly zero.
+- Level 7 as baseline: levels 8, 9 and 10 are truly zero.
+
+**Interactions:** a further argument for deviation coding.
+
+- Under reference coding, a main effect in an interaction model is the effect **at the baseline level** of the other variable.
+- Under deviation coding, it is the effect **averaged over** the other variable's levels.
+
+## Tuning
+
+- Use 10-fold CV, choosing λ at the CV minimum or with the 1-SE rule (or use BIC). Apply the same rule to every method.
+- λ chosen for best prediction tends to **keep too many variables**. Consider reporting both min-CV and 1-SE.
+- Fused methods may have two tuning parameters. Describe how the search is done.
+
+## Metrics
+
+| Question | Metric | Justification |
+|---|---|---|
+| Prediction | Test MSE on fresh test data, with all methods scored on the **same** test set in each replicate (a paired comparison) | Test MSE ≈ σ² + E[(f̂ − f)²]. σ² = 1 is the floor and is the same for every method. Optionally report the exact error averaged over the 600 cells. |
+| Selection | Share of the 500 runs in which each variable is selected, and the share selecting exactly {X2}. "Selected" must be defined (e.g., any nonzero or non-fused coefficient). | Separates true positives (X2) from false positives (X1, X3). The lasso can partly select X3 (some of its 19 dummies). |
+| Fusion | Of X2's 45 level pairs, 10 are truly equal and 35 are not. Report the share of truly-equal pairs fused and truly-different pairs kept apart, the Adjusted Rand Index, and the number of estimated groups. | Pair counts are easy to interpret; ARI is a standard single-number summary. Use a tolerance for "fused" (e.g., \|β_i − β_j\| < 1e-6). |
+
+- Report Monte Carlo standard errors (SD / √500).
+- Group lasso will look poor on fusion because it doesn't try to fuse. Present it as a baseline for that question.
+
+## Planned figures and tables
+
+1. Boxplots of test MSE by method.
+2. Bar chart of selection rates (variable × method).
+3. **Co-fusion heatmaps:** a 10×10 grid per method showing the share of runs in which levels i and j were fused, next to the true block structure.
+4. X2 level estimates across runs, with lines at the true values, to show shrinkage bias.
+5. One summary table: every metric as mean ± standard error.
+
+## Analyzing the data-generating process (not EDA)
+
+Don't use EDA on the simulated data to motivate modeling choices; that would use knowledge of the true model. Choices come from the problem setup and the properties of the methods. Analyzing the **data-generating process** does belong in the write-up, because it explains the results:
+
+- **Signal-to-noise:** Var(f(X)) ≈ 0.65 against σ² = 1, so the true R² is about 0.40.
+- **Observations per level:** about 20 per X2 level and about 10 per X3 level.
+    - Across 500 simulated datasets, the smallest X3 level count has a median of 5.
+    - In 18% of datasets, some X3 level has 3 or fewer observations.
+- **Gaps between X2 group means:** 0.5, 0.75 and 1.0.
+    - The standard error of a difference between two level means is about √(2/20) ≈ 0.32.
+    - So {1} vs {2,3} (a 0.5 gap, about 1.6 SE) should be the **hardest boundary to recover**.
+    - State this prediction up front and check it against the co-fusion heatmap.
+- **One illustrative figure:** Y by X2 level for one dataset, with the true means overlaid.
+
+## Findings from `Data generation.qmd` (seed 17)
+
+- The data generation is correct, and the uniform-sampling assumption is stated.
+- **The `lm` fit (reference coding):** estimates all 31 parameters and gives X1 and X3 nonzero coefficients. That's the case for regularization. Use OLS as the baseline method.
+- **The full-interaction cell-means model `X_1:X_2:X_3 - 1`** is the saturated model:
+    - It creates 3 × 10 × 20 = **600** cell-indicator columns.
+    - Only **169** cells have any data, so **431 coefficients are NA**.
+    - **140** cells contain a single observation, which the model fits exactly.
+    - That leaves **31** residual degrees of freedom.
+    - Conclusion: it isn't estimable sensibly at N = 200, so use main effects only.
+- **Lasso at λ = 0.1 on the same data:**
+    - Reference and sum-to-zero coding gave fitted values that differ by up to **0.83**.
+    - They kept 11 and 9 nonzero coefficients respectively.
+    - This is direct evidence that coding changes the lasso fit.
+- **Model equation:** the precise version, under reference coding:
+
+$$E[Y\mid X] = \beta_0 + \sum_{j=2}^{3}\alpha_j I(X_1=j) + \sum_{k=2}^{10}\beta_k I(X_2=k) + \sum_{l=2}^{20}\gamma_l I(X_3=l)$$
+
+  Under deviation coding, the sums run over all levels, with the constraints Σα = Σβ = Σγ = 0.
+- **Empty-level edge case:** a given X3 level is empty with probability about 3.5×10⁻⁵. Across 20 levels and 500 datasets, there's roughly a **30% chance** that at least one dataset has an empty X3 level. Decide how to handle it (redraw, or let the penalized fit set it to 0) and document the choice.
+- **Correction to the supplemental notes:** the claim that the weighted-deviation intercept equals Ȳ holds exactly only for a single-factor model, not the three-factor additive one.
+
+## Questions for the professor
+
+1. Should Simulation 1 include **interaction terms**, or are main effects enough given the additive true model?
+2. How should **X1–X3 be generated**: independent and uniform? A fresh X design for each replicate, or one fixed design?
+3. Is it fair to treat X2 as **ordinal**, or does that count as using knowledge of the true model?
+4. **Fusion for the plain lasso:** is it acceptable that it can only fuse levels at zero, or do you expect a post-hoc grouping step so the comparison is fair?
+5. **Partial selection:** can I define my own rule for when a variable counts as selected and justify it?
+6. **Third method:** does group lasso or a tree count as "your own design," or should it be a fusion variant from Tutz & Gertheiss?
+7. **Packages:** may I use `smurf`, `gvcm.cat` or `grpreg`, or should I implement the fusion penalty myself?
+8. **Scope:** expected length or number of figures? Is a strong Simulation 1 enough for an A-range grade?
+9. **Oral component:** when is it and what format?
+
+## Next steps
+
+- [ ] **Refactor `generate_data()`:**
+    - Store the truth as data: `mu_X2 <- c(0.5, 1, 1, 1.75, 1.75, 1.75, 2.75, 2.75, 2.75, 2.75)` and `true_group_X2 <- c(1, 2, 2, 3, 3, 3, 4, 4, 4, 4)`, then `Y <- mu_X2[X_2] + rnorm(n)`.
+    - Take a `seed` argument.
+    - Handle empty levels.
+    - Fix the "Install packages" comment and remove the redundant `n_obs`.
+- [ ] Rename the EDA section to "Illustrating the problem." Add the true-mean overlay and the level counts.
+- [ ] Write the model equations under reference and deviation coding, and justify deviation coding.
+- [ ] Add a paragraph on the saturated model as the reason for using main effects only.
+- [ ] Add the lasso coding comparison chunk (reference vs sum-to-zero design matrices; compare fitted values and nonzero counts).
+- [ ] Install `grpreg` and a fused-lasso package (`smurf` or `gvcm.cat`). Check how each handles factors and the reference level.
+- [ ] On **one dataset**, fit OLS, the lasso, `grpreg` and the fused lasso, then inspect the coefficients by hand.
+- [ ] Choose the tuning rule (min-CV vs 1-SE) and the `standardize` setting, and write down why.
+- [ ] Write `sim_one(seed)` returning one row of metrics. Debug with about 20 runs, then run 500 in parallel (see the course's `parallel.html`).
+- [ ] Build the figures and table, then the discussion and recommendation.
+- [ ] Rename `Data generation.qmd` to remove the space (e.g., `08_Final_Data_Generation.qmd`), and update `_quarto.yml`.
+- [ ] Email or ask the professor the questions above.
+
+## Write-up outline
+
+1. **Goal:** the two questions.
+2. **Data-generating process:** equations, X-generation assumptions, seed, and the analysis of difficulty.
+3. **Methods:** each objective function written out, plus the parameterization and its justification.
+4. **Tuning.**
+5. **Metrics:** definitions and justification.
+6. **Results:** figures and table.
+7. **Discussion:** tie the results to parameterization, sparsity and shrinkage; limitations.
+8. **Recommendation.**
+
+**Reference:** Tutz, G., & Gertheiss, J. (2016). Regularized regression for categorical data. *Statistical Modelling*. <https://doi.org/10.1177/1471082X16642560>

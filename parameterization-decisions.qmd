@@ -1,0 +1,387 @@
+---
+title: "Parameterization Decisions for Penalized Categorical Regression"
+date: 2026-11-29
+execute:
+  eval: false
+---
+
+::: {.callout-warning}
+## Draft — pending discussion with professor
+This chapter summarizes the parameterization work for the final exam (Simulation 1) **before** the decisions are confirmed with my professor. It is intentionally not yet listed in `_quarto.yml`. Open questions are collected in @sec-open-questions. Code chunks are not evaluated (`eval: false`); they show the intended implementation.
+:::
+
+## Purpose and ground rules
+
+The final exam compares OLS, the lasso, the group lasso, and a nominal fusion method on two questions: **variable selection** (keep $X_2$, drop $X_1$ and $X_3$) and **category fusion** (recover $X_2$'s four true groups). Every penalized method needs a design matrix for categorical predictors, and some of them also need a scaling or weighting choice. These choices change the fit for some methods and not for others.
+
+The ground rule for this chapter:
+
+> Parameterization decisions are made from **properties of the methods and the problem setup**, stated before seeing results. Simulation output is used to **illustrate** the consequences of a decision, never to **choose** it.
+
+Choosing a coding because it recovers the known truth best would use knowledge of the true model. That is the same reason the planning notes rule out EDA on the simulated data. Earlier pilot runs in my exploration did lean on performance numbers, and those numbers are kept here only as illustrations (@sec-pilot).
+
+## Setup and notation
+
+Factor $f \in \{1,2,3\}$ has $k_f$ levels ($k_1 = 3$, $k_2 = 10$, $k_3 = 20$). Write $\alpha_{f,l}$ for the effect of level $l$ of factor $f$. The additive model is
+
+$$
+E[Y_i \mid X_i] = \beta_0 + \sum_{f=1}^{3} \alpha_{f,\,x_{if}}.
+$$
+
+**Identifiability.** Each observation is in exactly one level of each factor. So for any constant $c$, replacing $\alpha_{f,l} \to \alpha_{f,l} + c$ for every $l$ and $\beta_0 \to \beta_0 - c$ leaves every fitted value unchanged. A **coding** (parameterization) is a way of resolving that shift, written as a contrast matrix $C_f$ ($k_f \times p_f$) that maps the fitted coefficients $b_f$ to level effects:
+
+$$
+\alpha_f = C_f\, b_f, \qquad X = [\,\mathbf 1,\; Z_1 C_1,\; Z_2 C_2,\; Z_3 C_3\,],
+$$
+
+where $Z_f$ is the $n \times k_f$ one-hot indicator matrix for factor $f$.
+
+### The four codings
+
+Examples are for a factor with $k = 3$ levels.
+
+| Coding | $C$ ($k=3$) | $p_f$ | Constraint that resolves the shift | Coefficient $b_l$ in terms of level effects |
+|---|---|---|---|---|
+| Reference (`contr.treatment`) | $\begin{pmatrix}0&0\\1&0\\0&1\end{pmatrix}$ | $k-1$ | $\alpha_r = 0$ | $\alpha_l - \alpha_r$ |
+| Sum / unweighted deviation (`contr.sum`) | $\begin{pmatrix}1&0\\0&1\\-1&-1\end{pmatrix}$ | $k-1$ | $\sum_l \alpha_l = 0$ | $\alpha_l - \bar\alpha$ |
+| Weighted deviation (`wec::contr.wec`) | $\begin{pmatrix}1&0\\0&1\\-\tfrac{n_1}{n_3}&-\tfrac{n_2}{n_3}\end{pmatrix}$ | $k-1$ | $\sum_l n_l \alpha_l = 0$ | $\alpha_l - \bar\alpha_w$ |
+| One-hot (`contrasts = FALSE`) | $I_3$ | $k$ | none in the design (resolved by the penalty, see below) | $\alpha_l$ |
+
+Here $\bar\alpha = \frac1k\sum_l \alpha_l$ and $\bar\alpha_w = \sum_l \hat p_l\,\alpha_l$ with $\hat p_l = n_l/n$.
+
+**Cell means is not a separate option for an additive model.** In `lm`, `Y ~ X_1 + X_2 + X_3 - 1` gives full indicators only to the first factor. $X_2$ and $X_3$ stay on `contr.treatment`, because full indicators for a second factor would again sum to a column of ones. It is the reference cell model with the intercept split across $X_1$'s levels. In `glmnet`, which always adds its own intercept, the lasso version of "every level gets its own coefficient" is the one-hot design.
+
+### The true values on the deviation scale
+
+The truth is defined on the unweighted deviation scale ($\bar\alpha_2 = 1.875$):
+
+| $X_2$ levels | True mean | True deviation $\alpha_{2,l} - \bar\alpha_2$ |
+|---|---|---|
+| {1} | 0.50 | −1.375 |
+| {2, 3} | 1.00 | −0.875 |
+| {4, 5, 6} | 1.75 | −0.125 |
+| {7, 8, 9, 10} | 2.75 | +0.875 |
+
+All $X_1$ and $X_3$ effects are zero under **every** coding, so the correct selection answer doesn't depend on the coding.
+
+## Criteria for a fair comparison
+
+These are fixed before any results:
+
+- **C1. No privileged level (permutation equivariance).** The predictors are nominal, so the level labels carry no information. A method's fitted values should not change if the levels are relabeled, or if a different level is made the reference or omitted level. This is the main principled criterion.
+- **C2. One penalty-scaling philosophy across methods.** Each method has a scaling choice (`standardize`, orthonormalization, pairwise weights). The methods should share one philosophy so that differences in results come from the penalty *type* (L1, group L2, pairwise fusion), not from mismatched weights.
+- **C3. One tuning protocol, without the truth.** Same CV rule (10-fold; both `lambda.min` and `lambda.1se` reported), shared folds where the software allows it.
+- **C4. One reporting scale.** All level estimates are reported as deviations from the unweighted mean, matching the truth table above.
+- **C5. Faithful representation of each method.** *Open question:* should each method be run in its most principled form, in its default/common form, or both? (See @sec-open-questions.)
+
+C1 and C2 are about the **penalty**, so it helps to write each method's penalty in terms of the level effects $\alpha_f$. **A coding changes a penalized fit if and only if the penalty, written in terms of level effects, changes with the coding.**
+
+## OLS: coding only changes interpretation
+
+OLS has no penalty, so every full-rank coding gives identical fitted values. Only the meaning of the coefficients changes.
+
+The intercept satisfies the normal equation for the intercept column:
+
+$$
+\hat\beta_0 = \bar y - \sum_j \bar x_j\, \hat b_j.
+$$
+
+This holds for OLS **and** for any penalized fit with an unpenalized intercept. What changes between the two is $\hat b_j$, not this formula.
+
+::: {.callout-note}
+## Correction to the planning notes
+The planning notes say the weighted-coding intercept equals $\bar y$ "only for a single-factor model." That is not right. Every `contr.wec` column has sample mean exactly zero: the level-$l$ column has $n_l$ ones and $n_k$ entries of $-n_l/n_k$. So $\bar x_j = 0$ for all $j$, and $\hat\beta_0 = \bar y$ in the three-factor additive model too (checked: `lm` gives 1.902811, the same as $\bar y$). It holds under the lasso as well. What does *not* carry over from the single-factor case is the slope interpretation: with several factors, the slopes are adjusted deviations, not raw category means minus $\bar y$.
+:::
+
+## The lasso
+
+### Objective
+
+`glmnet` (Gaussian) minimizes
+
+$$
+\frac{1}{2n}\,\lVert y - \beta_0\mathbf 1 - Xb \rVert_2^2 \;+\; \lambda \sum_j v_j\, \lvert b_j \rvert ,
+$$
+
+with an unpenalized intercept. With `standardize = TRUE`, the penalty is applied to standardized columns, which on the original scale gives weights $v_j = s_j$, the column standard deviation. With `standardize = FALSE`, $v_j = 1$.
+
+### The lasso penalty in terms of level effects
+
+The penalty acts on $b_f$, and $b_f$ means something different under each coding. Writing $P(\alpha_f)$ for factor $f$'s contribution (with $v_j = 1$):
+
+| Coding | $P(\alpha_f)$ | Shrinks levels toward | A zero means | Passes C1? |
+|---|---|---|---|---|
+| Reference | $\sum_{l \ne r} \lvert \alpha_l - \alpha_r \rvert$ | the reference level $r$ | "same as level $r$" | **No.** Depends on which level is $r$. |
+| Sum | $\sum_{l \ne k} \lvert \alpha_l - \bar\alpha \rvert$ | the unweighted mean | "equal to $\bar\alpha$" | **No.** The omitted level $k$ is never penalized. |
+| Weighted | $\sum_{l \ne k} \lvert \alpha_l - \bar\alpha_w \rvert$ | the weighted mean | "equal to $\bar\alpha_w$" | **No.** The omitted level $k$ is never penalized. |
+| One-hot | $\min_c \sum_{l=1}^{k} \lvert \alpha_l - c \rvert$ | a median of the level effects | "equal to that median-like center" | **Yes.** Every level enters the same way. |
+
+**Why one-hot gives a median.** With one-hot columns and a free intercept, the shift $(\alpha_f + c\mathbf 1,\ \beta_0 - c)$ doesn't change the loss. At the optimum, $c$ must therefore minimize the penalty alone:
+
+$$
+c^\star = \arg\min_c \sum_{l=1}^{k} v_l\,\lvert \alpha_l - c \rvert = \text{weighted median of } \{\alpha_l\} \text{ with weights } v_l .
+$$
+
+The design matrix is rank-deficient, so `lm` can't fit it, but the penalty picks out a solution. (When $k$ is even, the median can be any value in an interval. Then the coefficients aren't unique, but the fitted values are, because the loss and penalty are both flat across that interval.)
+
+**The reference-coded lasso can only fuse levels with the reference level.** Under reference coding, $\hat b_l = 0$ means level $l$ is merged with level $r$. With $r = 1$ in this data, no $X_2$ coefficient is truly zero, but levels $\{2,3\}$ sit 0.5 from level 1 and can be shrunk onto it. If $r = 7$ were the reference, levels 8, 9 and 10 would be truly zero. The true sparsity of $X_2$ itself depends on the reference choice.
+
+**Every lasso coding fuses only toward one point.** Under any of the four codings, the plain lasso can create at most one fused group per factor (the levels set exactly to the center or reference). That is why it is expected to do poorly on the fusion question regardless of coding, and why it's compared against methods designed to fuse.
+
+### The intercept under the lasso
+
+From $\hat\beta_0 = \bar y - \sum_j \bar x_j \hat b_j$: under reference coding, $\bar x_j = \hat p_j > 0$. Shrinking $\hat b_j$ toward 0 therefore pulls $\hat\beta_0$ toward $\bar y$. In the seed-17 dataset, the reference-coded lasso intercept was 1.43, against an OLS intercept of 0.75 and $\bar y = 1.90$. The lasso intercept is the fitted value for "all remaining dummies off": any level of $X_1$ (dropped), $X_2 \in \{1,2,3,5\}$, and $X_3$ outside $\{3, 9, 16, 19\}$. It is biased toward $\bar y$ (that group's sample mean is 0.87). It is no longer an estimate of $\mu_{1,1,1}$. This follows from combining the L1 penalty with this coding, so it is not specific to `glmnet`.
+
+### Standardization is a C2 question, not a C1 question
+
+For a 0/1 column with level proportion $\hat p_l$, $s_l = \sqrt{\hat p_l(1-\hat p_l)}$. So with `standardize = TRUE`:
+
+$$
+P(\alpha_f) = \min_c \sum_l \sqrt{\hat p_l(1-\hat p_l)}\;\lvert \alpha_l - c \rvert \qquad \text{(one-hot)} .
+$$
+
+The weights attach to levels through their **counts**, not their labels. So one-hot coding passes C1 under **either** `standardize` setting. The choice between them is a choice of scaling philosophy:
+
+| | Unstandardized (`FALSE`): $v_l = 1$ | Standardized (`TRUE`): $v_l = s_l$ |
+|---|---|---|
+| What is penalized equally | each level effect, on the response scale | each column's contribution, on a standardized scale |
+| Effect of level frequency | none | levels with $\hat p_l$ closer to $\tfrac12$ are penalized more |
+| Across factors here (balanced) | $X_1$, $X_2$, $X_3$ levels penalized alike | typical $s$: $X_1$ 0.47, $X_2$ 0.30, $X_3$ 0.22, so levels of many-level factors are penalized less |
+| Usual rationale | columns are already on a common 0/1 scale | the package default; puts predictors in different units on a common scale |
+| Fusion counterpart | equal pairwise weights | sample-size-based pairwise weights |
+| Group lasso counterpart | `gglasso` on one-hot | `grpreg` (orthonormalized) |
+
+Both are defensible. Under C2, the important thing is to use **one** philosophy for all three methods. Within this balanced design, the practical difference is mostly how strongly factors with many levels are penalized relative to factors with few. Standardized weights give the 20-level $X_3$ the lightest per-level penalty. The group lasso's $\sqrt{\text{group size}}$ multiplier pushes in the opposite direction.
+
+## The group lasso
+
+### Objective
+
+$$
+\frac{1}{2n}\,\lVert y - \beta_0\mathbf 1 - Xb \rVert_2^2 \;+\; \lambda \sum_{f} \sqrt{p_f}\;\lVert b_f \rVert_2 .
+$$
+
+A group is either entirely zero or entirely nonzero, so the group lasso answers the selection question directly. It does **not** fuse levels within a selected group: all of a kept factor's levels are generally distinct. On the fusion question it serves as a baseline. (The loss scaling differs slightly between packages, so $\lambda$ values are not comparable across packages.)
+
+### `grpreg`: orthonormalized groups
+
+`grpreg` centers each group and orthonormalizes it, $X_f^{*} = X_f Q_f$ with $\tfrac1n X_f^{*\top}X_f^{*} = I$, fits, and transforms back. The penalty on the original coefficients is then
+
+$$
+\lVert b_f^{*} \rVert_2 = \sqrt{\tfrac1n \lVert \tilde X_f b_f \rVert_2^2}
+= \sqrt{\sum_{l} \hat p_l\,(\alpha_l - \bar\alpha_w)^2},
+$$
+
+where $\tilde X_f$ is the centered group. In words, it is the standard deviation of factor $f$'s fitted contribution, which is the frequency-weighted spread of its level effects. The right-hand side depends only on the level effects, so **every full-rank coding gives the same fit** (C1 holds). I checked reference vs. sum coding on the seed-17 data: the largest fitted-value difference across the whole $\lambda$ path was 0.0002, which is numerical precision. The weighting by $\hat p_l$ makes `grpreg` the group-level form of the **standardized** philosophy. Give it $k-1$ columns per factor (reference or sum). One-hot plus an intercept is rank-deficient within the group.
+
+### `gglasso`: no orthonormalization
+
+`gglasso` penalizes $\lVert b_f \rVert_2$ directly, without centering or orthonormalizing. With a $k-1$ coding, the penalty changes with the coding:
+
+- Reference: $\sqrt{\sum_{l \ne r} (\alpha_l - \alpha_r)^2}$
+- Sum: $\sqrt{\sum_{l \ne k} (\alpha_l - \bar\alpha)^2}$
+
+Both fail C1. On the seed-17 data, reference and sum coding gave fitted values that differed by up to 0.86 at the same $\lambda$.
+
+**With one-hot input, `gglasso` satisfies C1 and centers the estimates automatically.** As with the lasso, the free shift $c$ must minimize the penalty:
+
+$$
+\min_c \lVert \alpha_f - c\mathbf 1 \rVert_2 \;\Rightarrow\; c^\star = \bar\alpha_f ,
+\qquad P(\alpha_f) = \sqrt{\textstyle\sum_{l=1}^{k} (\alpha_l - \bar\alpha)^2 } .
+$$
+
+So the fitted one-hot coefficients come out already centered on the unweighted mean (checked: each group's coefficient mean was 0.00000). The penalty is the unweighted spread of the level effects, which makes this the group-level form of the **unstandardized** philosophy.
+
+**Group-size multiplier.** `gglasso` uses $\sqrt{\text{number of columns}}$ by default, which is $\sqrt{k_f}$ for one-hot. `grpreg` uses the group's rank, $\sqrt{k_f - 1}$. The degrees of freedom of a factor are $k_f - 1$, so `pf = sqrt(k_f - 1)` is arguably the more consistent choice for one-hot `gglasso`. This is a small decision, but it should be stated.
+
+```r
+library(gglasso)
+X_oh  <- model.matrix(~ X_1 + X_2 + X_3, data = sample_data,
+           contrasts.arg = lapply(sample_data[, -1], contrasts, contrasts = FALSE))[, -1]
+grp   <- rep(1:3, c(3, 10, 20))                     # consecutive integer group labels
+cv_gl <- cv.gglasso(X_oh, sample_data$Y, group = grp, loss = "ls",
+                    pf = sqrt(c(3, 10, 20) - 1), foldid = foldid)
+coef(cv_gl, s = "lambda.1se")
+```
+
+## Fusion (nominal, all pairwise differences)
+
+### Objective
+
+$$
+\frac{1}{2n}\,\lVert y - \beta_0\mathbf 1 - Xb \rVert_2^2 \;+\; \lambda \sum_f \sum_{l < m} w_{f,lm}\, \lvert \alpha_{f,l} - \alpha_{f,m} \rvert .
+$$
+
+Differences between level effects are the same under every coding, so with a purely pairwise penalty **the coding doesn't change the fit** (C1 holds). This is the CAS-ANOVA / nominal fusion idea (Bondell & Reich, 2009; Gertheiss & Tutz, 2010; Tutz & Gertheiss, 2016). If every pair within a factor fuses, all of its levels are equal and the factor drops out, so the fusion penalty also performs selection.
+
+- **Weights are the C2 choice.** Equal weights $w_{lm} = 1$ correspond to the unstandardized philosophy. Weights that grow with the level sample sizes correspond to the standardized one (Bondell & Reich use weights based on $n_l + n_m$; check the paper for the exact form). Adaptive weights that use an initial unpenalized fit are a further option, with their own justification.
+- **No extra sparsity terms.** A "sparse" fused lasso adds $\lambda_1 \sum_l \lvert b_l \rvert$, which depends on the coding again and breaks C1. Keep $\lambda_1 = \lambda_2 = 0$.
+
+### Implementation: `smurf`
+
+`smurf::glmsmurf()` with `pen = "gflasso"` on each factor implements this penalty over all pairs. Internally the first level is a reference coded as 0, so pairs involving the reference enter as $\lvert \alpha_l - 0 \rvert$, and the penalty over all pairs is unchanged.
+
+```r
+library(smurf)
+fm <- Y ~ p(X_1, pen = "gflasso") + p(X_2, pen = "gflasso") + p(X_3, pen = "gflasso")
+set.seed(17)                                         # smurf draws its own CV folds
+fit_fu <- glmsmurf(fm, family = gaussian(), data = sample_data,
+                   pen.weights = "eq",               # default; "stand" = standardized
+                   lambda = "cv1se.mse",
+                   control = list(k = 10))            # default is 5-fold
+coef(fit_fu)          # penalized estimates: use for selection and fusion metrics
+coef_reest(fit_fu)    # unpenalized refit on the fused structure: shows shrinkage bias
+```
+
+Notes from testing (`smurf` 1.1.8):
+
+- `pen.weights = "eq"` is the default and matches the unstandardized philosophy. `smurf`'s own `standardize` argument applies only to predictors with lasso or group-lasso penalties, so it has no effect on `gflasso`.
+- You can't pass a `foldid`, so the CV folds can't be shared exactly with `glmnet`/`gglasso` (a limitation for C3). Set a seed, and use `k = 10` to match.
+- Factors cannot have unused levels. That matters for the rare replicate with an empty $X_3$ level, which is already flagged in the planning notes.
+- One fit with 10-fold CV took about 60 s on one core. For 500 replicates, use `ncores` and/or reduce `lambda.length` from 50, and time a few replicates first.
+- On the seed-17 data, the refit fused $X_2$ into $\{2,3,5\}$ and $\{7,9\}$, with the remaining levels separate: 7 groups against the true 4.
+
+**CVXR** lets you write the objective above exactly. It has no CV or $\lambda$ path, though, and it returns near-zero rather than exactly-zero differences, which would need a tolerance. It's too slow for 500 replicates, but useful for checking `smurf` on one dataset at its chosen $\lambda$ once the objective scalings are matched.
+
+## Consistent configurations
+
+Combining C1 and C2 gives two internally consistent setups. Either one can be defended. Mixing them is harder to justify.
+
+| Method | Philosophy A: unstandardized | Philosophy B: standardized |
+|---|---|---|
+| Lasso | `glmnet`, one-hot, `standardize = FALSE` | `glmnet`, one-hot, `standardize = TRUE` |
+| Group lasso | `gglasso`, one-hot, `pf = sqrt(k - 1)` | `grpreg`, $k-1$ columns (any coding) |
+| Fusion | `smurf`, `pen.weights = "eq"` | `smurf`, `pen.weights = "stand"` |
+| Penalty in terms of $\alpha$ | equal weight per level effect | weight grows with level frequency |
+| C1 (no privileged level) | yes | yes |
+
+::: {.callout-note}
+## Correction to my earlier recommendation
+I earlier recommended `standardize = FALSE` for the lasso together with `grpreg` for the group lasso. Writing out the penalties shows that `grpreg`'s orthonormalization is the **standardized** philosophy, so that pairing mixes A and B. Within philosophy A, the matching group lasso is one-hot `gglasso`.
+:::
+
+Possible principled reasons to prefer A: the columns are already on a common 0/1 scale, and equal weights are easy to state ("every level effect is penalized the same"). Possible reasons to prefer B: it is the default in `glmnet` and `grpreg`, and it adjusts the penalty to how much of the data each level covers. This choice isn't settled yet (@sec-open-questions).
+
+### Possible extra comparator: the reference-coded lasso
+
+The reference-coded lasso fails C1, so it isn't a "fair" version of the lasso. It is, however, what R gives by default, and therefore what many analysts would actually run. Including it as a labeled "default practice" comparator would show directly why parameterization matters for the lasso and not for the other two methods. Whether it belongs in the main comparison is part of the C5 question.
+
+## Reporting on the deviation scale
+
+### The transformation
+
+For every method and coding:
+
+1. Recover all $k_f$ level effects: $\hat\alpha_f = C_f \hat b_f$.
+2. Center them on the unweighted mean, and move the means into the intercept:
+
+$$
+\hat\delta_{f,l} = \hat\alpha_{f,l} - \bar{\hat\alpha}_f, \qquad
+\hat\beta_0^{\text{dev}} = \hat\beta_0 + \sum_f \bar{\hat\alpha}_f .
+$$
+
+Fitted values are unchanged, because each factor's shift is offset by the intercept. The unweighted mean is used so the estimates are on the same scale as the truth table.
+
+| Method / coding | $\hat\alpha_f$ before centering |
+|---|---|
+| Reference (`glmnet`, `grpreg`, OLS) | $(0,\ \hat b_f)$ |
+| Sum | $(\hat b_f,\ -\sum \hat b_f)$ |
+| Weighted | $C^{\text{wec}}_f\, \hat b_f$ |
+| One-hot lasso | $\hat b_f$ (centering still needed; the lasso's center is a median) |
+| One-hot `gglasso` | $\hat b_f$ (already centered on the mean) |
+| `smurf` | $(0,\ \hat b_f)$, with the reference = first level unless `refcat` is set |
+
+```r
+# b: coefficient vector with the intercept first
+# X: the model.matrix used to build the design (including its intercept column)
+to_deviation <- function(b, X, data) {
+  asg <- attr(X, "assign"); ctr <- attr(X, "contrasts")
+  b0  <- unname(b[1]); b <- b[-1]; asg <- asg[asg > 0]
+  out <- list()
+  for (j in seq_along(ctr)) {
+    v <- names(ctr)[j]; C <- ctr[[v]]
+    if (is.character(C)) C <- get(C)(levels(data[[v]]))   # e.g. "contr.treatment"
+    L <- as.numeric(C %*% b[asg == j])                    # all k level effects
+    names(L) <- levels(data[[v]])
+    out[[v]] <- L - mean(L)
+    b0 <- b0 + mean(L)
+  }
+  c(list(intercept = b0), out)
+}
+```
+
+Checked on the seed-17 data: for the lasso under all four codings, predictions rebuilt from `to_deviation()` match `predict()` to $10^{-15}$. The OLS deviations are identical under reference, sum, and weighted coding.
+
+### Why not fit with a deviation coding from the start?
+
+For OLS, the group lasso (`grpreg`), and fusion, you can: their fits don't depend on the coding. For one-hot `gglasso`, the penalty produces deviations by itself.
+
+The **lasso** is the exception, because for the lasso the coding *is* part of the penalty. `contr.sum` imposes $\sum_l \alpha_l = 0$ by removing level $k$ from the coefficient vector, which removes it from the penalty and fails C1. This gives two separate decisions:
+
+- **Fitting coding:** decides who is penalized and toward what. Choose it by C1.
+- **Reporting scale:** a linear transformation after the fit that doesn't change it. Choose it by C4.
+
+The only way to get "deviations from the start" with a penalty that treats all levels alike is a one-hot lasso with an explicit $\sum_l \alpha_l = 0$ constraint (a constrained lasso). There, a zero means "equal to the mean" rather than "equal to the median-like center." `glmnet` can't impose that constraint, but `CVXR` can. It's a possible variant, but not needed.
+
+## Tuning protocol (C3)
+
+- 10-fold CV for every method, with folds shared via `foldid` for `glmnet` and `gglasso`. `smurf` uses its own seeded folds with `k = 10`.
+- Report both `lambda.min` and `lambda.1se`, chosen with the same rule for every method. The 1-SE rule is the main one for the selection and fusion questions, because `lambda.min` tends to keep noise variables.
+- No tuning or design choice uses the true model.
+
+## Pilot results (illustration only, not justification) {#sec-pilot}
+
+These numbers were produced while exploring. They **did not** and **should not** decide the parameterization. They show the mechanisms described above in action. They come from a 200-replicate pilot with `standardize = FALSE`, shared folds, `lambda.1se`, and error measured against the true means on a fresh test set.
+
+| Lasso coding | Exactly $\{X_2\}$ selected | Truly-equal $X_2$ pairs fused | Truly-different pairs kept apart | Error vs. true mean |
+|---|---|---|---|---|
+| One-hot | 41% | 26% | 96% | 0.186 |
+| Sum | 23% | 24% | 96% | 0.192 |
+| Weighted | 18% | 24% | 96% | 0.191 |
+| Reference | 27% | 19% | 89% | 0.249 |
+
+What these illustrate:
+
+- **The unpenalized omitted level under sum coding.** On seed 17, sum coding shrank $X_2$ levels 7–9 to 0.04–0.29, while the implied, unpenalized level 10 was 0.93. The true deviation for all four levels is 0.875.
+- **Shrinkage toward the reference level.** The reference-coded lasso kept truly-different pairs apart least often (89%), because it shrinks every level toward level 1.
+- **Every lasso coding fuses poorly** (19–26% of truly-equal pairs), as expected for a penalty that fuses only toward one point.
+- **The standardization trade-off.** Switching the one-hot lasso to `standardize = TRUE` moved false positives from $X_1$ (48% → 14%) to $X_3$ (21% → 51%), consistent with the per-factor column SDs above.
+- **`lambda.min`** kept $X_3$ in at least 98% of runs under every coding.
+
+These are pilot runs with one seed sequence. The final simulation, run under the pre-specified configuration, is what will be reported.
+
+## Open questions for the professor {#sec-open-questions}
+
+1. **Fairness standard (C5).** Should each method be run in its most principled form (C1 and C2 satisfied), in its default/common form, or both? Is a labeled "default practice" reference-coded lasso a useful extra comparator?
+2. **Is C1 (no privileged level) the right criterion for nominal predictors?** Is the one-hot lasso, which is identified only through the penalty, an acceptable parameterization?
+3. **Scaling philosophy (C2).** Unstandardized (A) or standardized (B)? Is it required that all methods share one philosophy?
+4. **Group lasso package.** One-hot `gglasso` (philosophy A) or `grpreg` (philosophy B)? And the group-size multiplier for one-hot: $\sqrt{k}$ or $\sqrt{k-1}$?
+5. **Fusion.** Is `smurf`'s `gflasso` (pure pairwise, $\lambda_1 = \lambda_2 = 0$) an acceptable implementation, or should the penalty be implemented directly (e.g., `CVXR`)? Equal, standardized, or adaptive pairwise weights?
+6. **Reporting scale.** Is the unweighted deviation scale acceptable for reporting every method's estimates?
+7. **Fusion for the plain lasso.** Is it acceptable that the lasso can only fuse toward one point, with no post-hoc grouping step?
+
+## Corrections collected from this exploration
+
+- **Weighted-coding intercept:** equals $\bar y$ exactly in the three-factor additive model, not only with one factor (see the callout above).
+- **Reference-coded lasso intercept:** an earlier explanation said it moved to "roughly the average of the merged group." It is the fitted value for that group, but it is biased toward $\bar y$ (1.43 vs. a group mean of 0.87 on seed 17).
+- **`grpreg` with `standardize = FALSE`:** mixes the two scaling philosophies (see the callout above).
+- **`r-categorical-parameterization.qmd`, line 112:** `n_{\text{omitted}}` lost its `\t` to a tab character, so the LaTeX doesn't render.
+
+## Next steps
+
+- [ ] Resolve the open questions with the professor, and record the decisions and their justifications here.
+- [ ] Install `gglasso` and/or `grpreg`, and `smurf`, in the project's R library.
+- [ ] In `Parameterization_Testing.qmd`, finish the single-dataset exploration under the agreed configuration (lasso, group lasso, fusion), reporting through `to_deviation()`.
+- [ ] Time `smurf` on a few replicates before committing to 500.
+- [ ] Decide whether this chapter goes into the Supplemental part of `_quarto.yml`.
+
+## References
+
+- Bondell, H. D., & Reich, B. J. (2009). Simultaneous factor selection and collapsing levels in ANOVA. *Biometrics*, 65(1), 169–177.
+- Breheny, P., & Huang, J. (2015). Group descent algorithms for nonconvex penalized linear and logistic regression models with grouped predictors. *Statistics and Computing*, 25, 173–187.
+- Devriendt, S., Antonio, K., Reynkens, T., & Verbelen, R. (2021). Sparse regression with multi-type regularized feature modeling. *Insurance: Mathematics and Economics*, 96, 248–261.
+- Gertheiss, J., & Tutz, G. (2010). Sparse modeling of categorical explanatory variables. *The Annals of Applied Statistics*, 4(4), 2150–2180.
+- Tibshirani, R. (1996). Regression shrinkage and selection via the lasso. *Journal of the Royal Statistical Society: Series B*, 58(1), 267–288.
+- Tutz, G., & Gertheiss, J. (2016). Regularized regression for categorical data. *Statistical Modelling*, 16(3), 161–200.
+- Yang, Y., & Zou, H. (2015). A fast unified algorithm for solving group-lasso penalize learning problems. *Statistics and Computing*, 25, 1129–1141.
+- Yuan, M., & Lin, Y. (2006). Model selection and estimation in regression with grouped variables. *Journal of the Royal Statistical Society: Series B*, 68(1), 49–67.

@@ -33,6 +33,7 @@ The data generation model has been defined as follows. It is a standard linear r
 $$Y = 0.5\,I_{(X_2 \in \{1\})} + 1\,I_{(X_2 \in \{2,3\})} +1.75\,I_{(X_2 \in \{4,5,6\})}+2.75\,I_{(X_2 \in \{7,8,9,10\})} + \epsilon\qquad \epsilon \sim N(0,1)$$
 
 For simplicity, we have elected to use a uniform sample within each variable.
+- "Each predictor is sampled independently, with each observation's level drawn from a discrete uniform distribution over that predictor's levels (each level has probability $1/k_j$). The levels are therefore balanced in expectation, but the counts vary from one simulated dataset to the next."
 
 We define a function below for generating data, because we will want to use that later in our simulation steps. As below, most code throughout the document will be folded for readibility, but may be expanded for the reader to view as desired.
 
@@ -122,11 +123,25 @@ In the visualization, we can observe the relationship we defined between $X_2$ a
 
 To estabish a clear understanding of the methods and approaches that follow, we need to address a few key assumptions. 
 
-1. **Uniform Sample**: We have already mentioned the uniformity of groups within each categorical predictor generated above.
+1. **Uniform Sample**: We have already mentioned the uniform sampling of levels within each categorical predictor generated above.
 2. **Nominal Data**: Importantly, we also assume that these groups are nominal, not ordinal, which affects the implementation of fusion methods specifically.
 3. **Additive Model**: We elect to use a strictly additive model without interactions or non-linearity included in the model fitting processes. While these are important decisions to make in model fitting generally, we want to focus the exploration here on our two key questions. For simplicity and maintaining the identifiability of our design matrix, we will use a simple additive model.
 4. **Parameterization**: Not sure if this is the spot to make a note or not. Might be better saved for each individual method exploration or it's own section below.
 
+## Questions
+1. I was initially having a hard time conceptualizing / working through this as a method comparison rather than a project where we do eda, modeling, and prediction on a new dataset. Can you help me work through how I'm approaching this process and the best way to think about it? 
+2. Are the assumptions that I have made acceptable? Specifically the additive model without interactions or non-linearity?
+3. I'm pretty confused about the parameterization decision. I understand that we have four options to choose from, but I'm trying to make a deliberate decision that holds up across the lasso, group lasso, and fusion methods. Can you help me talk through the decision so that I better understand it?
+4. In glmnet, should I be using `standardize = TRUE`, which rescales each dummy or contrast column before applying the penalty? This interacts with the parameterization in a meaningful way, because the penalty is then not the same across every level.
+    - I'm leaning toward `FALSE` because I like the explainability of "every level gets the same penalty", but I don't know exactly how that lines up with group and fusion or even makes sense in the current situation.
+
+## Notes post question discussion
+1. The best way to think about this is that the panel is concerned with how you set up and justify your specific simulations, not what you choose. It is okay to choose the cookie cutter methods for this exam given our situation. We are trying to persuade our reader of something. Consider what you're trying to do in terms of what will be persuasive and relevant.
+2. The assumptions that I have made are acceptable. However, it may be important to note more specifically that the lack of interaction terms is based on the data size and research questions. First, the three way table has 600 cells, and many of them will be empty. SO if an interaction dummy column is completely empty, then no coefficient is estimable at all. The data just doesn't support estimation of all the interaction terms. The research questions we're exploring are defined on main effects and they remain more clean when we just explore in the case of an additive model. It is easier for us to define what "selected" means. 
+    - "In a write-up, you can state that you use an additive model because the sample size and cell sparsity cannot support factor-by-factor interactions, and because the study questions are about main effects."
+    - "Because all predictors are categorical, indicator (dummy) coding provides a saturated basis for each factor's main effect: with $k_j$ levels, the $k_j - 1$ dummies plus the intercept can represent any pattern of level-specific means. No basis expansion or nonlinear term is therefore needed. Nonlinearity in this setting could arise only through interactions, which are excluded for the reasons given above."
+3. It doesn't matter what parameterization you choose truly, but be deliberate about pointing out whether that parameterization allows you to recover the true model, do any type of fusion, and what variable selection means within that parameterization context. If you're trying to achieve the recovery of the exact model, which parameterization allows for that? If we're just trying to make good predicitons, who cares about the parameterization?
+4. Since I'm doing simulation 1 and I have categorical variables, selecting standardize = False is a reasonable decision. Just make a point to explain what that means and why it's done.
 
 
 

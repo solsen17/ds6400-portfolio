@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-11-25">
+
+<title>Final Exam Planning Notes (Simulation 1) – DS6400 Portfolio</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-d3f7f8e73c8d287b30bcf59c2b563615.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-search-results"></div>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-assignment-in-one-paragraph" id="toc-the-assignment-in-one-paragraph" class="nav-link active" data-scroll-target="#the-assignment-in-one-paragraph"><span class="header-section-number">0.1</span> The assignment in one paragraph</a></li>
+  <li><a href="#thinking-about-the-simulation" id="toc-thinking-about-the-simulation" class="nav-link" data-scroll-target="#thinking-about-the-simulation"><span class="header-section-number">0.2</span> Thinking about the simulation</a></li>
+  <li><a href="#decisions-made-so-far" id="toc-decisions-made-so-far" class="nav-link" data-scroll-target="#decisions-made-so-far"><span class="header-section-number">0.3</span> Decisions made so far</a></li>
+  <li><a href="#key-points-on-parameterization" id="toc-key-points-on-parameterization" class="nav-link" data-scroll-target="#key-points-on-parameterization"><span class="header-section-number">0.4</span> Key points on parameterization</a></li>
+  <li><a href="#tuning" id="toc-tuning" class="nav-link" data-scroll-target="#tuning"><span class="header-section-number">0.5</span> Tuning</a></li>
+  <li><a href="#metrics" id="toc-metrics" class="nav-link" data-scroll-target="#metrics"><span class="header-section-number">0.6</span> Metrics</a></li>
+  <li><a href="#planned-figures-and-tables" id="toc-planned-figures-and-tables" class="nav-link" data-scroll-target="#planned-figures-and-tables"><span class="header-section-number">0.7</span> Planned figures and tables</a></li>
+  <li><a href="#analyzing-the-data-generating-process-not-eda" id="toc-analyzing-the-data-generating-process-not-eda" class="nav-link" data-scroll-target="#analyzing-the-data-generating-process-not-eda"><span class="header-section-number">0.8</span> Analyzing the data-generating process (not EDA)</a></li>
+  <li><a href="#findings-from-data-generation.qmd-seed-17" id="toc-findings-from-data-generation.qmd-seed-17" class="nav-link" data-scroll-target="#findings-from-data-generation.qmd-seed-17"><span class="header-section-number">0.9</span> Findings from <code>Data generation.qmd</code> (seed 17)</a></li>
+  <li><a href="#questions-for-the-professor" id="toc-questions-for-the-professor" class="nav-link" data-scroll-target="#questions-for-the-professor"><span class="header-section-number">0.10</span> Questions for the professor</a></li>
+  <li><a href="#next-steps" id="toc-next-steps" class="nav-link" data-scroll-target="#next-steps"><span class="header-section-number">0.11</span> Next steps</a></li>
+  <li><a href="#write-up-outline" id="toc-write-up-outline" class="nav-link" data-scroll-target="#write-up-outline"><span class="header-section-number">0.12</span> Write-up outline</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="final-exam-planning-notes.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Final Exam Planning Notes (Simulation 1)</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">November 25, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Working notes from a planning session on the final exam. The exam is due <strong>Wednesday, December 9, 11:59 PM</strong>, as a portfolio chapter pushed to GitHub.</p>
+<section id="the-assignment-in-one-paragraph" class="level2" data-number="0.1">
+<h2 data-number="0.1" class="anchored" data-anchor-id="the-assignment-in-one-paragraph"><span class="header-section-number">0.1</span> The assignment in one paragraph</h2>
+<p>Simulate 500 or more datasets (N = 200) from a known model. Three categorical predictors: X1 has 3 levels, X2 has 10, X3 has 20. Only X2 matters, and its levels form four true groups: {1}, {2,3}, {4,5,6}, {7–10}, with means 0.5, 1, 1.75 and 2.75. X1 and X3 are noise, and ε ~ N(0, 1). Compare at least three methods on two questions:</p>
+<ul>
+<li><strong>Variable selection:</strong> does the method keep X2 and drop X1 and X3?</li>
+<li><strong>Category fusion:</strong> does it merge X2’s levels into the right four groups?</li>
+</ul>
+<p>Prediction, selection and structure recovery must be reported <strong>separately</strong>, and every metric must be justified. Tuning may not use knowledge of the true model.</p>
+</section>
+<section id="thinking-about-the-simulation" class="level2" data-number="0.2">
+<h2 data-number="0.2" class="anchored" data-anchor-id="thinking-about-the-simulation"><span class="header-section-number">0.2</span> Thinking about the simulation</h2>
+<ul>
+<li>With real data you can only check prediction. In a simulation you <strong>know the truth</strong>, so you can score whether each method recovered it.</li>
+<li>One dataset could be a lucky or unlucky draw. Repeating 500 times gives the <strong>distribution</strong> of each method’s behavior.</li>
+</ul>
+</section>
+<section id="decisions-made-so-far" class="level2" data-number="0.3">
+<h2 data-number="0.3" class="anchored" data-anchor-id="decisions-made-so-far"><span class="header-section-number">0.3</span> Decisions made so far</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Decision</th>
+<th>Choice</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Simulation</td>
+<td>Simulation 1 only</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Methods</td>
+<td>Standard lasso, group lasso, fused lasso (nominal)</td>
+<td>Regression tree if time allows. Add <strong>OLS</strong> as an unpenalized baseline.</td>
+</tr>
+<tr class="odd">
+<td>Nominal vs ordinal</td>
+<td><strong>Nominal</strong> (all pairwise differences)</td>
+<td>Ordinal would use knowledge that the true groups are adjacent. Possibly a sensitivity check.</td>
+</tr>
+<tr class="even">
+<td>Coding</td>
+<td><strong>Deviation (sum-to-zero) coding</strong> throughout</td>
+<td>Justification below.</td>
+</tr>
+<tr class="odd">
+<td>Interactions</td>
+<td><strong>None</strong> (main effects only)</td>
+<td>Confirm with professor. The saturated model isn’t estimable (see below).</td>
+</tr>
+<tr class="even">
+<td>Prediction metric</td>
+<td><strong>Test MSE</strong> on a large, freshly generated test set</td>
+<td>Do not split the 200 training observations.</td>
+</tr>
+<tr class="odd">
+<td>X generation</td>
+<td>Uniform, independent, fresh X’s each replicate</td>
+<td>State this as an assumption.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="key-points-on-parameterization" class="level2" data-number="0.4">
+<h2 data-number="0.4" class="anchored" data-anchor-id="key-points-on-parameterization"><span class="header-section-number">0.4</span> Key points on parameterization</h2>
+<p><strong>Core idea:</strong> a coding is just a way of writing the same level means as coefficients. The penalty is computed from those coefficients. <strong>If the penalty, written in terms of level means, is the same under every coding, the coding doesn’t change the fit.</strong> If not, it does.</p>
+<p>Toy example: 3 levels with means 1, 1, 3.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Coding</th>
+<th>Coefficients</th>
+<th>Lasso Σ|β|</th>
+<th>Group lasso ‖β‖₂ (no orthonormalization)</th>
+<th>Fused Σ|μᵢ − μⱼ|</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Reference, level 1 baseline</td>
+<td>(0, 2)</td>
+<td>2</td>
+<td>2</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Reference, level 3 baseline</td>
+<td>(−2, −2)</td>
+<td>4</td>
+<td>2.83</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Sum-to-zero (<code>contr.sum</code>)</td>
+<td>(−⅔, −⅔)</td>
+<td>4/3</td>
+<td>0.94</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>OLS:</strong> coding changes only interpretation; the fitted values are identical.</li>
+<li><strong>Lasso:</strong> coding <strong>changes the fit.</strong> Under deviation coding, zero means “this level equals the average of the level effects.” The lasso can only fuse levels <em>at zero</em>, so it can recover at most one group.
+<ul>
+<li>With <code>contr.sum</code>, the last level is implied as −(sum of the others) and is never penalized directly, so the penalty is slightly asymmetric. Mention this.</li>
+<li>Decide and justify <code>glmnet</code>’s <code>standardize</code> setting. Standardizing −1/0/1 columns changes how hard each level is penalized.</li>
+</ul></li>
+<li><strong>Group lasso:</strong>
+<ul>
+<li><code>grpreg</code> orthonormalizes each group by default, so its fit doesn’t depend on the coding.</li>
+<li><code>gglasso</code> (I believe) doesn’t, so the coding <em>does</em> matter there. Check <code>?gglasso</code>.</li>
+<li><strong>Recommendation:</strong> use <code>grpreg</code>.</li>
+</ul></li>
+<li><strong>Fused lasso:</strong> penalizes differences between level means, which are the same under any coding, so the fit doesn’t depend on the coding. If all levels fuse, sum-to-zero forces them all to 0, so the variable drops out automatically.
+<ul>
+<li>Caveat: some implementations add an extra lasso term (a second λ), and that part does depend on the coding.</li>
+</ul></li>
+<li><strong>So why choose a coding at all?</strong>
+<ol type="1">
+<li>It affects the lasso.</li>
+<li>It gives one consistent scale for <strong>reporting</strong> coefficients across methods.</li>
+<li>Explaining why it matters for the lasso but not the others is exactly what the rubric’s parameterization item tests.</li>
+</ol></li>
+</ul>
+<p><strong>True X2 values under deviation coding</strong> (unweighted mean = 1.875):</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Level group</th>
+<th>Deviation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>{1}</td>
+<td>−1.375</td>
+</tr>
+<tr class="even">
+<td>{2, 3}</td>
+<td>−0.875</td>
+</tr>
+<tr class="odd">
+<td>{4, 5, 6}</td>
+<td>−0.125</td>
+</tr>
+<tr class="even">
+<td>{7, 8, 9, 10}</td>
+<td>+0.875</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>No X2 deviation is truly zero.</li>
+<li>X1 and X3 deviations are all zero <strong>under any coding</strong>, so the right answer for selection doesn’t depend on the coding. Only X2’s true sparsity does.</li>
+</ul>
+<p><strong>Under reference coding, sparsity depends on the baseline:</strong></p>
+<ul>
+<li>Level 1 as baseline: no X2 coefficients are truly zero.</li>
+<li>Level 7 as baseline: levels 8, 9 and 10 are truly zero.</li>
+</ul>
+<p><strong>Interactions:</strong> a further argument for deviation coding.</p>
+<ul>
+<li>Under reference coding, a main effect in an interaction model is the effect <strong>at the baseline level</strong> of the other variable.</li>
+<li>Under deviation coding, it is the effect <strong>averaged over</strong> the other variable’s levels.</li>
+</ul>
+</section>
+<section id="tuning" class="level2" data-number="0.5">
+<h2 data-number="0.5" class="anchored" data-anchor-id="tuning"><span class="header-section-number">0.5</span> Tuning</h2>
+<ul>
+<li>Use 10-fold CV, choosing λ at the CV minimum or with the 1-SE rule (or use BIC). Apply the same rule to every method.</li>
+<li>λ chosen for best prediction tends to <strong>keep too many variables</strong>. Consider reporting both min-CV and 1-SE.</li>
+<li>Fused methods may have two tuning parameters. Describe how the search is done.</li>
+</ul>
+</section>
+<section id="metrics" class="level2" data-number="0.6">
+<h2 data-number="0.6" class="anchored" data-anchor-id="metrics"><span class="header-section-number">0.6</span> Metrics</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Question</th>
+<th>Metric</th>
+<th>Justification</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Prediction</td>
+<td>Test MSE on fresh test data, with all methods scored on the <strong>same</strong> test set in each replicate (a paired comparison)</td>
+<td>Test MSE ≈ σ² + E[(f̂ − f)²]. σ² = 1 is the floor and is the same for every method. Optionally report the exact error averaged over the 600 cells.</td>
+</tr>
+<tr class="even">
+<td>Selection</td>
+<td>Share of the 500 runs in which each variable is selected, and the share selecting exactly {X2}. “Selected” must be defined (e.g., any nonzero or non-fused coefficient).</td>
+<td>Separates true positives (X2) from false positives (X1, X3). The lasso can partly select X3 (some of its 19 dummies).</td>
+</tr>
+<tr class="odd">
+<td>Fusion</td>
+<td>Of X2’s 45 level pairs, 10 are truly equal and 35 are not. Report the share of truly-equal pairs fused and truly-different pairs kept apart, the Adjusted Rand Index, and the number of estimated groups.</td>
+<td>Pair counts are easy to interpret; ARI is a standard single-number summary. Use a tolerance for “fused” (e.g., |β_i − β_j| &lt; 1e-6).</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Report Monte Carlo standard errors (SD / √500).</li>
+<li>Group lasso will look poor on fusion because it doesn’t try to fuse. Present it as a baseline for that question.</li>
+</ul>
+</section>
+<section id="planned-figures-and-tables" class="level2" data-number="0.7">
+<h2 data-number="0.7" class="anchored" data-anchor-id="planned-figures-and-tables"><span class="header-section-number">0.7</span> Planned figures and tables</h2>
+<ol type="1">
+<li>Boxplots of test MSE by method.</li>
+<li>Bar chart of selection rates (variable × method).</li>
+<li><strong>Co-fusion heatmaps:</strong> a 10×10 grid per method showing the share of runs in which levels i and j were fused, next to the true block structure.</li>
+<li>X2 level estimates across runs, with lines at the true values, to show shrinkage bias.</li>
+<li>One summary table: every metric as mean ± standard error.</li>
+</ol>
+</section>
+<section id="analyzing-the-data-generating-process-not-eda" class="level2" data-number="0.8">
+<h2 data-number="0.8" class="anchored" data-anchor-id="analyzing-the-data-generating-process-not-eda"><span class="header-section-number">0.8</span> Analyzing the data-generating process (not EDA)</h2>
+<p>Don’t use EDA on the simulated data to motivate modeling choices; that would use knowledge of the true model. Choices come from the problem setup and the properties of the methods. Analyzing the <strong>data-generating process</strong> does belong in the write-up, because it explains the results:</p>
+<ul>
+<li><strong>Signal-to-noise:</strong> Var(f(X)) ≈ 0.65 against σ² = 1, so the true R² is about 0.40.</li>
+<li><strong>Observations per level:</strong> about 20 per X2 level and about 10 per X3 level.
+<ul>
+<li>Across 500 simulated datasets, the smallest X3 level count has a median of 5.</li>
+<li>In 18% of datasets, some X3 level has 3 or fewer observations.</li>
+</ul></li>
+<li><strong>Gaps between X2 group means:</strong> 0.5, 0.75 and 1.0.
+<ul>
+<li>The standard error of a difference between two level means is about √(2/20) ≈ 0.32.</li>
+<li>So {1} vs {2,3} (a 0.5 gap, about 1.6 SE) should be the <strong>hardest boundary to recover</strong>.</li>
+<li>State this prediction up front and check it against the co-fusion heatmap.</li>
+</ul></li>
+<li><strong>One illustrative figure:</strong> Y by X2 level for one dataset, with the true means overlaid.</li>
+</ul>
+</section>
+<section id="findings-from-data-generation.qmd-seed-17" class="level2" data-number="0.9">
+<h2 data-number="0.9" class="anchored" data-anchor-id="findings-from-data-generation.qmd-seed-17"><span class="header-section-number">0.9</span> Findings from <code>Data generation.qmd</code> (seed 17)</h2>
+<ul>
+<li>The data generation is correct, and the uniform-sampling assumption is stated.</li>
+<li><strong>The <code>lm</code> fit (reference coding):</strong> estimates all 31 parameters and gives X1 and X3 nonzero coefficients. That’s the case for regularization. Use OLS as the baseline method.</li>
+<li><strong>The full-interaction cell-means model <code>X_1:X_2:X_3 - 1</code></strong> is the saturated model:
+<ul>
+<li>It creates 3 × 10 × 20 = <strong>600</strong> cell-indicator columns.</li>
+<li>Only <strong>169</strong> cells have any data, so <strong>431 coefficients are NA</strong>.</li>
+<li><strong>140</strong> cells contain a single observation, which the model fits exactly.</li>
+<li>That leaves <strong>31</strong> residual degrees of freedom.</li>
+<li>Conclusion: it isn’t estimable sensibly at N = 200, so use main effects only.</li>
+</ul></li>
+<li><strong>Lasso at λ = 0.1 on the same data:</strong>
+<ul>
+<li>Reference and sum-to-zero coding gave fitted values that differ by up to <strong>0.83</strong>.</li>
+<li>They kept 11 and 9 nonzero coefficients respectively.</li>
+<li>This is direct evidence that coding changes the lasso fit.</li>
+</ul></li>
+<li><strong>Model equation:</strong> the precise version, under reference coding:</li>
+</ul>
+<p><span class="math display">\[E[Y\mid X] = \beta_0 + \sum_{j=2}^{3}\alpha_j I(X_1=j) + \sum_{k=2}^{10}\beta_k I(X_2=k) + \sum_{l=2}^{20}\gamma_l I(X_3=l)\]</span></p>
+<p>Under deviation coding, the sums run over all levels, with the constraints Σα = Σβ = Σγ = 0. - <strong>Empty-level edge case:</strong> a given X3 level is empty with probability about 3.5×10⁻⁵. Across 20 levels and 500 datasets, there’s roughly a <strong>30% chance</strong> that at least one dataset has an empty X3 level. Decide how to handle it (redraw, or let the penalized fit set it to 0) and document the choice. - <strong>Correction to the supplemental notes:</strong> the claim that the weighted-deviation intercept equals Ȳ holds exactly only for a single-factor model, not the three-factor additive one.</p>
+</section>
+<section id="questions-for-the-professor" class="level2" data-number="0.10">
+<h2 data-number="0.10" class="anchored" data-anchor-id="questions-for-the-professor"><span class="header-section-number">0.10</span> Questions for the professor</h2>
+<ol type="1">
+<li>Should Simulation 1 include <strong>interaction terms</strong>, or are main effects enough given the additive true model?</li>
+<li>How should <strong>X1–X3 be generated</strong>: independent and uniform? A fresh X design for each replicate, or one fixed design?</li>
+<li>Is it fair to treat X2 as <strong>ordinal</strong>, or does that count as using knowledge of the true model?</li>
+<li><strong>Fusion for the plain lasso:</strong> is it acceptable that it can only fuse levels at zero, or do you expect a post-hoc grouping step so the comparison is fair?</li>
+<li><strong>Partial selection:</strong> can I define my own rule for when a variable counts as selected and justify it?</li>
+<li><strong>Third method:</strong> does group lasso or a tree count as “your own design,” or should it be a fusion variant from Tutz &amp; Gertheiss?</li>
+<li><strong>Packages:</strong> may I use <code>smurf</code>, <code>gvcm.cat</code> or <code>grpreg</code>, or should I implement the fusion penalty myself?</li>
+<li><strong>Scope:</strong> expected length or number of figures? Is a strong Simulation 1 enough for an A-range grade?</li>
+<li><strong>Oral component:</strong> when is it and what format?</li>
+</ol>
+</section>
+<section id="next-steps" class="level2" data-number="0.11">
+<h2 data-number="0.11" class="anchored" data-anchor-id="next-steps"><span class="header-section-number">0.11</span> Next steps</h2>
+<ul class="task-list">
+<li><label><input type="checkbox"><strong>Refactor <code>generate_data()</code>:</strong></label>
+<ul>
+<li>Store the truth as data: <code>mu_X2 &lt;- c(0.5, 1, 1, 1.75, 1.75, 1.75, 2.75, 2.75, 2.75, 2.75)</code> and <code>true_group_X2 &lt;- c(1, 2, 2, 3, 3, 3, 4, 4, 4, 4)</code>, then <code>Y &lt;- mu_X2[X_2] + rnorm(n)</code>.</li>
+<li>Take a <code>seed</code> argument.</li>
+<li>Handle empty levels.</li>
+<li>Fix the “Install packages” comment and remove the redundant <code>n_obs</code>.</li>
+</ul></li>
+<li><label><input type="checkbox">Rename the EDA section to “Illustrating the problem.” Add the true-mean overlay and the level counts.</label></li>
+<li><label><input type="checkbox">Write the model equations under reference and deviation coding, and justify deviation coding.</label></li>
+<li><label><input type="checkbox">Add a paragraph on the saturated model as the reason for using main effects only.</label></li>
+<li><label><input type="checkbox">Add the lasso coding comparison chunk (reference vs sum-to-zero design matrices; compare fitted values and nonzero counts).</label></li>
+<li><label><input type="checkbox">Install <code>grpreg</code> and a fused-lasso package (<code>smurf</code> or <code>gvcm.cat</code>). Check how each handles factors and the reference level.</label></li>
+<li><label><input type="checkbox">On <strong>one dataset</strong>, fit OLS, the lasso, <code>grpreg</code> and the fused lasso, then inspect the coefficients by hand.</label></li>
+<li><label><input type="checkbox">Choose the tuning rule (min-CV vs 1-SE) and the <code>standardize</code> setting, and write down why.</label></li>
+<li><label><input type="checkbox">Write <code>sim_one(seed)</code> returning one row of metrics. Debug with about 20 runs, then run 500 in parallel (see the course’s <code>parallel.html</code>).</label></li>
+<li><label><input type="checkbox">Build the figures and table, then the discussion and recommendation.</label></li>
+<li><label><input type="checkbox">Rename <code>Data generation.qmd</code> to remove the space (e.g., <code>08_Final_Data_Generation.qmd</code>), and update <code>_quarto.yml</code>.</label></li>
+<li><label><input type="checkbox">Email or ask the professor the questions above.</label></li>
+</ul>
+</section>
+<section id="write-up-outline" class="level2" data-number="0.12">
+<h2 data-number="0.12" class="anchored" data-anchor-id="write-up-outline"><span class="header-section-number">0.12</span> Write-up outline</h2>
+<ol type="1">
+<li><strong>Goal:</strong> the two questions.</li>
+<li><strong>Data-generating process:</strong> equations, X-generation assumptions, seed, and the analysis of difficulty.</li>
+<li><strong>Methods:</strong> each objective function written out, plus the parameterization and its justification.</li>
+<li><strong>Tuning.</strong></li>
+<li><strong>Metrics:</strong> definitions and justification.</li>
+<li><strong>Results:</strong> figures and table.</li>
+<li><strong>Discussion:</strong> tie the results to parameterization, sparsity and shrinkage; limitations.</li>
+<li><strong>Recommendation.</strong></li>
+</ol>
+<p><strong>Reference:</strong> Tutz, G., &amp; Gertheiss, J. (2016). Regularized regression for categorical data. <em>Statistical Modelling</em>. <a href="https://doi.org/10.1177/1471082X16642560" class="uri">https://doi.org/10.1177/1471082X16642560</a></p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
