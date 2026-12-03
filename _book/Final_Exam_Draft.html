@@ -424,10 +424,48 @@ window.Quarto = {
   <li><a href="#methods-in-question" id="toc-methods-in-question" class="nav-link" data-scroll-target="#methods-in-question"><span class="header-section-number">17.1.2</span> Methods in Question</a></li>
   <li><a href="#intended-exploration" id="toc-intended-exploration" class="nav-link" data-scroll-target="#intended-exploration"><span class="header-section-number">17.1.3</span> Intended Exploration</a></li>
   </ul></li>
-  <li><a href="#data-generation-model" id="toc-data-generation-model" class="nav-link" data-scroll-target="#data-generation-model"><span class="header-section-number">17.2</span> Data Generation Model</a></li>
+  <li><a href="#data-generation-model" id="toc-data-generation-model" class="nav-link" data-scroll-target="#data-generation-model"><span class="header-section-number">17.2</span> Data Generation Model</a>
+  <ul class="collapse">
+  <li><a href="#generating-a-sample" id="toc-generating-a-sample" class="nav-link" data-scroll-target="#generating-a-sample"><span class="header-section-number">17.2.1</span> Generating a sample</a></li>
+  </ul></li>
   <li><a href="#model-assumptions" id="toc-model-assumptions" class="nav-link" data-scroll-target="#model-assumptions"><span class="header-section-number">17.3</span> Model Assumptions</a></li>
-  <li><a href="#questions" id="toc-questions" class="nav-link" data-scroll-target="#questions"><span class="header-section-number">17.4</span> Questions</a></li>
-  <li><a href="#notes-post-question-discussion" id="toc-notes-post-question-discussion" class="nav-link" data-scroll-target="#notes-post-question-discussion"><span class="header-section-number">17.5</span> Notes post question discussion</a></li>
+  <li><a href="#the-linear-model-and-ordinary-least-squares-ols" id="toc-the-linear-model-and-ordinary-least-squares-ols" class="nav-link" data-scroll-target="#the-linear-model-and-ordinary-least-squares-ols"><span class="header-section-number">17.4</span> The Linear Model and Ordinary Least Squares (OLS)</a>
+  <ul class="collapse">
+  <li><a href="#parameterization" id="toc-parameterization" class="nav-link" data-scroll-target="#parameterization"><span class="header-section-number">17.4.1</span> Parameterization</a></li>
+  </ul></li>
+  <li><a href="#the-lasso" id="toc-the-lasso" class="nav-link" data-scroll-target="#the-lasso"><span class="header-section-number">17.5</span> The Lasso</a>
+  <ul class="collapse">
+  <li><a href="#the-penalty" id="toc-the-penalty" class="nav-link" data-scroll-target="#the-penalty"><span class="header-section-number">17.5.1</span> The Penalty</a></li>
+  <li><a href="#parameterization-1" id="toc-parameterization-1" class="nav-link" data-scroll-target="#parameterization-1"><span class="header-section-number">17.5.2</span> Parameterization</a></li>
+  <li><a href="#model-statement" id="toc-model-statement" class="nav-link" data-scroll-target="#model-statement"><span class="header-section-number">17.5.3</span> Model statement</a></li>
+  <li><a href="#selecting-lambda" id="toc-selecting-lambda" class="nav-link" data-scroll-target="#selecting-lambda"><span class="header-section-number">17.5.4</span> Selecting <span class="math inline">\(\lambda\)</span></a></li>
+  <li><a href="#example-fit-with-glmnet" id="toc-example-fit-with-glmnet" class="nav-link" data-scroll-target="#example-fit-with-glmnet"><span class="header-section-number">17.5.5</span> Example fit with glmnet</a></li>
+  <li><a href="#comments-on-resulting-model" id="toc-comments-on-resulting-model" class="nav-link" data-scroll-target="#comments-on-resulting-model"><span class="header-section-number">17.5.6</span> Comments on resulting model</a></li>
+  </ul></li>
+  <li><a href="#group-lasso" id="toc-group-lasso" class="nav-link" data-scroll-target="#group-lasso"><span class="header-section-number">17.6</span> Group Lasso</a>
+  <ul class="collapse">
+  <li><a href="#the-penalty-1" id="toc-the-penalty-1" class="nav-link" data-scroll-target="#the-penalty-1"><span class="header-section-number">17.6.1</span> The Penalty</a></li>
+  <li><a href="#parameterization-2" id="toc-parameterization-2" class="nav-link" data-scroll-target="#parameterization-2"><span class="header-section-number">17.6.2</span> Parameterization</a></li>
+  <li><a href="#model-statement-1" id="toc-model-statement-1" class="nav-link" data-scroll-target="#model-statement-1"><span class="header-section-number">17.6.3</span> Model statement</a></li>
+  <li><a href="#selecting-lambda-1" id="toc-selecting-lambda-1" class="nav-link" data-scroll-target="#selecting-lambda-1"><span class="header-section-number">17.6.4</span> Selecting <span class="math inline">\(\lambda\)</span></a></li>
+  <li><a href="#example-fit-with-gglasso" id="toc-example-fit-with-gglasso" class="nav-link" data-scroll-target="#example-fit-with-gglasso"><span class="header-section-number">17.6.5</span> Example fit with gglasso</a></li>
+  <li><a href="#comments-on-resulting-model-1" id="toc-comments-on-resulting-model-1" class="nav-link" data-scroll-target="#comments-on-resulting-model-1"><span class="header-section-number">17.6.6</span> Comments on resulting model</a></li>
+  </ul></li>
+  <li><a href="#fusion" id="toc-fusion" class="nav-link" data-scroll-target="#fusion"><span class="header-section-number">17.7</span> Fusion</a>
+  <ul class="collapse">
+  <li><a href="#the-penalty-2" id="toc-the-penalty-2" class="nav-link" data-scroll-target="#the-penalty-2"><span class="header-section-number">17.7.1</span> The Penalty</a></li>
+  <li><a href="#parameterization-3" id="toc-parameterization-3" class="nav-link" data-scroll-target="#parameterization-3"><span class="header-section-number">17.7.2</span> Parameterization</a></li>
+  <li><a href="#model-statement-2" id="toc-model-statement-2" class="nav-link" data-scroll-target="#model-statement-2"><span class="header-section-number">17.7.3</span> Model statement</a></li>
+  <li><a href="#selecting-lambda-2" id="toc-selecting-lambda-2" class="nav-link" data-scroll-target="#selecting-lambda-2"><span class="header-section-number">17.7.4</span> Selecting <span class="math inline">\(\lambda\)</span></a></li>
+  <li><a href="#example-fit-with-smurf" id="toc-example-fit-with-smurf" class="nav-link" data-scroll-target="#example-fit-with-smurf"><span class="header-section-number">17.7.5</span> Example fit with smurf</a></li>
+  <li><a href="#comments-on-resulting-model-2" id="toc-comments-on-resulting-model-2" class="nav-link" data-scroll-target="#comments-on-resulting-model-2"><span class="header-section-number">17.7.6</span> Comments on resulting model</a></li>
+  </ul></li>
+  <li><a href="#simulation" id="toc-simulation" class="nav-link" data-scroll-target="#simulation"><span class="header-section-number">17.8</span> Simulation</a>
+  <ul class="collapse">
+  <li><a href="#combine-each-example-fit-into-a-loop-with-n500" id="toc-combine-each-example-fit-into-a-loop-with-n500" class="nav-link" data-scroll-target="#combine-each-example-fit-into-a-loop-with-n500"><span class="header-section-number">17.8.1</span> combine each example fit into a loop with n=500</a></li>
+  </ul></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results"><span class="header-section-number">17.9</span> Results</a></li>
+  <li><a href="#conclusion-and-recommendation" id="toc-conclusion-and-recommendation" class="nav-link" data-scroll-target="#conclusion-and-recommendation"><span class="header-section-number">17.10</span> Conclusion and Recommendation</a></li>
   </ul>
 </nav>
     </div>
@@ -473,11 +511,24 @@ window.Quarto = {
 </section>
 <section id="methods-in-question" class="level3" data-number="17.1.2">
 <h3 data-number="17.1.2" class="anchored" data-anchor-id="methods-in-question"><span class="header-section-number">17.1.2</span> Methods in Question</h3>
-<p>As stated in the opening paragraph, the methods in comparison here will be the Lasso, Group Lasso, and the category fusion method sometimes called CAS-ANOVA from Tutx, G &amp; Gertheiss, J (2016). We will walk through the math and code for implementing each of these models in the sections that follow.</p>
+<p>As stated in the opening paragraph, the methods in comparison here will be the Lasso, Group Lasso, and the category fusion method sometimes called CAS-ANOVA from Tutz, G &amp; Gertheiss, J (2016). We will walk through the math and code for implementing each of these methods in the sections that follow.</p>
 </section>
 <section id="intended-exploration" class="level3" data-number="17.1.3">
 <h3 data-number="17.1.3" class="anchored" data-anchor-id="intended-exploration"><span class="header-section-number">17.1.3</span> Intended Exploration</h3>
 <p>To explore and compare the methods, we will complete simulations with a defined data generation model with 3 categorical variables. We will fit linear regression models with 3 predictors, making deliberate choices about the parameterization, and completing cross validation to select the tuning parameters for penalties. We will show visualizations and tables that help illustrate differences in predictive performance, variable selection, and recovery of the underlying category structure. All of the discussion will point back to the two key questions defined above, and we will conclude with a summary and recommendation.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>To assist with the contextualization of the problem and the reasoning about decisions for parameterization, interpretation, and more, we will occasionally reference a concrete example from Sports Medicine as needed. The example will be ACL Reconstruction research and return-to-sport testing.</p>
+</div>
+</div>
 </section>
 </section>
 <section id="data-generation-model" class="level2" data-number="17.2">
@@ -506,7 +557,29 @@ window.Quarto = {
 </tbody>
 </table>
 <p><span class="math display">\[Y = 0.5\,I_{(X_2 \in \{1\})} + 1\,I_{(X_2 \in \{2,3\})} +1.75\,I_{(X_2 \in \{4,5,6\})}+2.75\,I_{(X_2 \in \{7,8,9,10\})} + \epsilon\qquad \epsilon \sim N(0,1)\]</span></p>
-<p>For simplicity, we have elected to use a uniform sample within each variable. - “Each predictor is sampled independently, with each observation’s level drawn from a discrete uniform distribution over that predictor’s levels (each level has probability <span class="math inline">\(1/k_j\)</span>). The levels are therefore balanced in expectation, but the counts vary from one simulated dataset to the next.”</p>
+<p>For simplicity, we have elected to sample each categorical predictor, <span class="math inline">\(X_i\)</span>, from a discrete uniform distribution over the predictor’s levels, where each level probability <span class="math inline">\(1/k_j\)</span>. The samples are independent and random, and the counts vary between simulated datasets.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Contextual Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In the context of ACL Reconstruction research, there is a group called ARROW, which is a research workgroup that pools data across clinical sites. Clinicians perform ACL Reconstruction surgeries, collect data about the patient throughout the injury, surgery, and rehabilitation process, and compile the data in a shared registry.</p>
+<p>We can imagine that our variables could have the following meanings:</p>
+<ul>
+<li><span class="math inline">\(Y\)</span> is quadriceps Limb Symetry Index (LSI) at return-to-sport testing. The target is <span class="math inline">\(\ge\)</span> 90% for clearing full cutting, pivoting, and team play. The scale of <span class="math inline">\(Y\)</span> does not exactly align, but for a conceptual understanding, it fills the need for a continuous outcome.</li>
+<li><span class="math inline">\(X_1\)</span> is graft type, with 3 levels: patellar tendon, hamstring, and quadriceps tendon. In our example, these have no true effect.</li>
+<li><span class="math inline">\(X_2\)</span> is pre-injury Tenger Level. The Tenger activity scale is a patient-reported 0-10 rating of activity level based on work ans sport. Low numbers are for sedentary work and walking, the middle range is recreational sport and moderate labor, and the top range is competitive sport, where 10 is national or elite level pivoting sports like soccer. Typically, pre-injury Tenger is recorded. Level 0 corresponds to sick leave/disability, which rarely shows up in the ARROW cohort and doesn’t have a level in our theoretical example, so we will consider the 10 levels to collapse into the four tiers: sedentary (1), light activity (2-3), recreational sport (4-6), and competitive sport (7-10).</li>
+<li><span class="math inline">\(X_3\)</span> is ARROW site, with 20 levels. In our example, the site has no true effect, and on average we will see 10 patients per site.</li>
+</ul>
+</div>
+</div>
+<section id="generating-a-sample" class="level3" data-number="17.2.1">
+<h3 data-number="17.2.1" class="anchored" data-anchor-id="generating-a-sample"><span class="header-section-number">17.2.1</span> Generating a sample</h3>
 <p>We define a function below for generating data, because we will want to use that later in our simulation steps. As below, most code throughout the document will be folded for readibility, but may be expanded for the reader to view as desired.</p>
 <div class="cell">
 <details class="code-fold">
@@ -1055,7 +1128,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>A quick visualization of the three categorical variables may help contextualize the data generation model for the remainder of the exploration.</p>
+<p>A quick visualization of the three categorical variables may also help demonstrate the data generation model for the remainder of the exploration.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -1090,42 +1163,338 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>In the visualization, we can observe the relationship we defined between <span class="math inline">\(X_2\)</span> and <span class="math inline">\(Y\)</span>, while there is no relationship between <span class="math inline">\(X_1\)</span> or <span class="math inline">\(X_3\)</span> and <span class="math inline">\(Y\)</span>. This will be important to keep in mind as we progress through our exploration and consider how we expect each predictor to be handled during variable selection and category fusion.</p>
+<p>In the visualization, we can observe the relationship we defined between <span class="math inline">\(X_2\)</span> and <span class="math inline">\(Y\)</span>, while there is no relationship between <span class="math inline">\(X_1\)</span> or <span class="math inline">\(X_3\)</span> and <span class="math inline">\(Y\)</span>. This will be important to keep in mind as we progress through our exploration and consider how we expect each predictor to be handled in relation to variable selection and category fusion.</p>
+</section>
 </section>
 <section id="model-assumptions" class="level2" data-number="17.3">
 <h2 data-number="17.3" class="anchored" data-anchor-id="model-assumptions"><span class="header-section-number">17.3</span> Model Assumptions</h2>
 <p>To estabish a clear understanding of the methods and approaches that follow, we need to address a few key assumptions.</p>
 <ol type="1">
-<li><strong>Uniform Sample</strong>: We have already mentioned the uniform sampling of levels within each categorical predictor generated above.</li>
-<li><strong>Nominal Data</strong>: Importantly, we also assume that these groups are nominal, not ordinal, which affects the implementation of fusion methods specifically.</li>
-<li><strong>Additive Model</strong>: We elect to use a strictly additive model without interactions or non-linearity included in the model fitting processes. While these are important decisions to make in model fitting generally, we want to focus the exploration here on our two key questions. For simplicity and maintaining the identifiability of our design matrix, we will use a simple additive model.</li>
-<li><strong>Parameterization</strong>: Not sure if this is the spot to make a note or not. Might be better saved for each individual method exploration or it’s own section below.</li>
+<li><strong>Uniform Sample</strong>: We have already mentioned the uniform random sampling of levels within each categorical predictor generated above.</li>
+<li><strong>Nominal Data</strong>: Importantly, we also assume that these groups are nominal, not ordinal, which affects the implementation of fusion methods specifically. In the context of our ACL Reconstruction example, the <span class="math inline">\(X_2\)</span> levels could be considered ordinal, but <span class="math inline">\(X_1\)</span> and <span class="math inline">\(X_3\)</span> are not, so we will maintain nominal groups.</li>
+<li><strong>Additive Model</strong>: We elect to use a strictly additive model without interactions or non-linearity included in the model fitting processes. While these are important decisions to make in model fitting generally, we want to focus the exploration here on our two key questions. For simplicity of addressing those questions related to the main effects and maintaining the identifiability of our design matrix given the dataset sizes, we will use a simple additive model.</li>
 </ol>
 </section>
-<section id="questions" class="level2" data-number="17.4">
-<h2 data-number="17.4" class="anchored" data-anchor-id="questions"><span class="header-section-number">17.4</span> Questions</h2>
-<ol type="1">
-<li>I was initially having a hard time conceptualizing / working through this as a method comparison rather than a project where we do eda, modeling, and prediction on a new dataset. Can you help me work through how I’m approaching this process and the best way to think about it?</li>
-<li>Are the assumptions that I have made acceptable? Specifically the additive model without interactions or non-linearity?</li>
-<li>I’m pretty confused about the parameterization decision. I understand that we have four options to choose from, but I’m trying to make a deliberate decision that holds up across the lasso, group lasso, and fusion methods. Can you help me talk through the decision so that I better understand it?</li>
-<li>In glmnet, should I be using <code>standardize = TRUE</code>, which rescales each dummy or contrast column before applying the penalty? This interacts with the parameterization in a meaningful way, because the penalty is then not the same across every level.
+<section id="the-linear-model-and-ordinary-least-squares-ols" class="level2" data-number="17.4">
+<h2 data-number="17.4" class="anchored" data-anchor-id="the-linear-model-and-ordinary-least-squares-ols"><span class="header-section-number">17.4</span> The Linear Model and Ordinary Least Squares (OLS)</h2>
+<p>Before we jump into the different methods of regularization, it is important to establish the baseline model and objective function that we are applying regularization to. We are using the Linear Model, applying the Ordinary Least Squares (OLS) objective funciton, and then penalizing through our regularization methods.</p>
+<p>So first, the Linear Model is what we’re trying to fit. You may recognize how our data generation model above resembles this.</p>
+<p>In matrix notation, <span class="math display">\[
+\begin{aligned}
+\mathbb{E}[\mathbf{Y} \mid \mathbf{X}] &amp;= \mathbf{X}\boldsymbol{\beta} \\
+\operatorname{Var}(\mathbf{Y} \mid \mathbf{X}) &amp;= \sigma^2 \mathbf{I}_n
+\end{aligned}
+\]</span></p>
+<p>Alternatively,</p>
+<p><span class="math display">\[
+\mathbf{Y} = \mathbf{X}\boldsymbol{\beta} + \boldsymbol{\varepsilon},
+\qquad
+\boldsymbol{\varepsilon} \sim \mathcal{N}\!\left(\mathbf{0}_n,\; \sigma^2 \mathbf{I}_n\right)
+\]</span> where:</p>
 <ul>
-<li>I’m leaning toward <code>FALSE</code> because I like the explainability of “every level gets the same penalty”, but I don’t know exactly how that lines up with group and fusion or even makes sense in the current situation.</li>
-</ul></li>
-</ol>
+<li><span class="math inline">\(\mathbf{Y}\)</span>: is an <span class="math inline">\(n \times 1\)</span> vector of outcomes, where <span class="math inline">\(Y_i\)</span> is the outcome for observation <span class="math inline">\(i\)</span></li>
+<li><span class="math inline">\(\mathbf{X}\)</span>: is the <span class="math inline">\(n \times (p+1)\)</span> design matrix, where the first column is all ones for the intercept; <span class="math inline">\(X_{ij}\)</span> is the <span class="math inline">\(j\)</span>-th predictor value for observation <span class="math inline">\(i\)</span></li>
+<li><span class="math inline">\(\boldsymbol{\beta}\)</span>: is the <span class="math inline">\((p+1) \times 1\)</span> coefficient vector, <span class="math inline">\(\beta_0\)</span> is the intercept, <span class="math inline">\(\beta_j\)</span> is the coefficient for the <span class="math inline">\(j\)</span>-th predictor</li>
+<li><span class="math inline">\(\sigma^2\)</span>: is a scalar for the conditional variance</li>
+<li><span class="math inline">\(\boldsymbol{\varepsilon}\)</span>: is an <span class="math inline">\(n \times 1\)</span> error vector</li>
+<li><span class="math inline">\(\mathbf{0}_n\)</span>: is a vector of all zeros of length <span class="math inline">\(n\)</span></li>
+<li><span class="math inline">\(\mathbf{I}_n\)</span>: is the identity matrix of size <span class="math inline">\(n\)</span></li>
+</ul>
+<p>The interpretations and design of <span class="math inline">\(X\)</span> and <span class="math inline">\(B\)</span> can change based on our parameterization decisions.</p>
+<p>Now to estimate the value of <span class="math inline">\(\beta\)</span> we apply the OLS objective function, which minimizes the sum of squared residuals.</p>
+<p><span class="math display">\[\hat{\mathbf{\beta}} = \underset{\mathbf{\beta}}{\arg\min} \|Y - X\mathbf{\beta}\|^2\]</span></p>
+<p>The OLS equation will be the foundation for the regularization we outline in the methods that follow.</p>
+<section id="parameterization" class="level3" data-number="17.4.1">
+<h3 data-number="17.4.1" class="anchored" data-anchor-id="parameterization"><span class="header-section-number">17.4.1</span> Parameterization</h3>
+<p>The linear model above is written for generic numeric columns of <span class="math inline">\(\mathbf{X}\)</span>. Our predictors are factors, so before fitting anything we must decide how each factor becomes columns of <span class="math inline">\(\mathbf{X}\)</span>. That decision is the <strong>parameterization</strong>. It does not change the OLS fitted values, but it changes what each coefficient means, and once we add a penalty, it changes what the penalty shrinks toward.</p>
+<section id="the-additive-model-and-why-it-needs-a-constraint" class="level4" data-number="17.4.1.1">
+<h4 data-number="17.4.1.1" class="anchored" data-anchor-id="the-additive-model-and-why-it-needs-a-constraint"><span class="header-section-number">17.4.1.1</span> The additive model and why it needs a constraint</h4>
+<p>For patient <span class="math inline">\(i\)</span> with levels <span class="math inline">\(X_{i1} = a\)</span>, <span class="math inline">\(X_{i2} = b\)</span>, and <span class="math inline">\(X_{i3} = c\)</span>, the additive model is</p>
+<p><span class="math display">\[
+\mathbb{E}[Y_i] = \mu + \alpha_{1a} + \alpha_{2b} + \alpha_{3c},
+\]</span></p>
+<p>where <span class="math inline">\(\alpha_{jr}\)</span> is the effect of level <span class="math inline">\(r\)</span> of factor <span class="math inline">\(j\)</span>, for <span class="math inline">\(r = 1, \dots, k_j\)</span>. Written this way, the model has <span class="math inline">\(1 + 3 + 10 + 20 = 34\)</span> parameters.</p>
+<p>Suppose we built <span class="math inline">\(\mathbf{X}\)</span> with an intercept and one indicator column for <strong>every</strong> level. Let <span class="math inline">\(\mathbf{D}_j\)</span> be the <span class="math inline">\(n \times k_j\)</span> matrix of indicators for factor <span class="math inline">\(j\)</span>. Each patient is at exactly one level, so each row of <span class="math inline">\(\mathbf{D}_j\)</span> sums to 1, that is, <span class="math inline">\(\mathbf{D}_j \mathbf{1}_{k_j} = \mathbf{1}_n\)</span>. The columns of every <span class="math inline">\(\mathbf{D}_j\)</span> therefore add up to the intercept column, and <span class="math inline">\(\mathbf{X}\)</span> is rank deficient. Equivalently, adding a constant <span class="math inline">\(c\)</span> to <span class="math inline">\(\mu\)</span> and subtracting <span class="math inline">\(c\)</span> from every <span class="math inline">\(\alpha_{jr}\)</span> of one factor leaves every mean unchanged. Infinitely many coefficient vectors give the same fit, and <span class="math inline">\(\mathbf{X}^\top\mathbf{X}\)</span> cannot be inverted.</p>
+<p>To make the coefficients unique, we impose <strong>one constraint per factor</strong>, which leaves <span class="math inline">\(34 - 3 = 31\)</span> free parameters. The choice of constraint is the choice of parameterization:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Constraint</th>
+<th>Name</th>
+<th><span class="math inline">\(\alpha_{jr}\)</span> means</th>
+<th>Intercept means</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(\alpha_{j1} = 0\)</span></td>
+<td>Reference cell</td>
+<td>Contrast with level 1</td>
+<td>Mean at the reference level of every factor</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\sum_r \alpha_{jr} = 0\)</span></td>
+<td>Unweighted effect</td>
+<td>Deviation from the unweighted average of the level means</td>
+<td>Unweighted average across levels</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\sum_r n_{jr}\,\alpha_{jr} = 0\)</span></td>
+<td><strong>Weighted effect</strong></td>
+<td>Deviation from the frequency-weighted mean</td>
+<td>The sample mean <span class="math inline">\(\bar Y\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Here <span class="math inline">\(n_{jr}\)</span> is the number of patients at level <span class="math inline">\(r\)</span> of factor <span class="math inline">\(j\)</span> in the training sample. We use <strong>weighted effect coding</strong>.</p>
 </section>
-<section id="notes-post-question-discussion" class="level2" data-number="17.5">
-<h2 data-number="17.5" class="anchored" data-anchor-id="notes-post-question-discussion"><span class="header-section-number">17.5</span> Notes post question discussion</h2>
+<section id="from-the-constraint-to-the-design-matrix" class="level4" data-number="17.4.1.2">
+<h4 data-number="17.4.1.2" class="anchored" data-anchor-id="from-the-constraint-to-the-design-matrix"><span class="header-section-number">17.4.1.2</span> From the constraint to the design matrix</h4>
+<p>The weighted constraint for factor <span class="math inline">\(j\)</span> is</p>
+<p><span class="math display">\[
+\sum_{r=1}^{k_j} n_{jr}\,\alpha_{jr} = 0.
+\]</span></p>
+<p>We solve it for the last level, which becomes the omitted level:</p>
+<p><span class="math display">\[
+\alpha_{jk_j} = -\sum_{r=1}^{k_j - 1} \frac{n_{jr}}{n_{jk_j}}\,\alpha_{jr}.
+\]</span></p>
+<p>Only the first <span class="math inline">\(k_j - 1\)</span> effects are free; the last is determined by the others. Substituting this into the model shows what the design matrix must contain. A patient at level <span class="math inline">\(r &lt; k_j\)</span> contributes <span class="math inline">\(\alpha_{jr}\)</span>. A patient at the omitted level contributes <span class="math inline">\(\sum_{r&lt;k_j} \left(-n_{jr}/n_{jk_j}\right)\alpha_{jr}\)</span>. So the column of <span class="math inline">\(\mathbf{X}\)</span> that multiplies <span class="math inline">\(\alpha_{jr}\)</span> has entries</p>
+<p><span class="math display">\[
+z_{ijr} =
+\begin{cases}
+1 &amp; \text{if } X_{ij} = r, \\[2pt]
+-\dfrac{n_{jr}}{n_{jk_j}} &amp; \text{if } X_{ij} = k_j, \\[6pt]
+0 &amp; \text{otherwise.}
+\end{cases}
+\]</span></p>
+<p>Collecting these coefficients gives the <span class="math inline">\(k_j \times (k_j - 1)\)</span> <strong>contrast matrix</strong>, with one row per level and one column per free coefficient:</p>
+<p><span class="math display">\[
+\mathbf{C}_j =
+\begin{pmatrix}
+1 &amp; 0 &amp; \cdots &amp; 0 \\
+0 &amp; 1 &amp; \cdots &amp; 0 \\
+\vdots &amp; &amp; \ddots &amp; \vdots \\
+0 &amp; 0 &amp; \cdots &amp; 1 \\
+-\frac{n_{j1}}{n_{jk_j}} &amp; -\frac{n_{j2}}{n_{jk_j}} &amp; \cdots &amp; -\frac{n_{j,k_j-1}}{n_{jk_j}}
+\end{pmatrix}.
+\]</span></p>
+<p>The coded columns for factor <span class="math inline">\(j\)</span> are <span class="math inline">\(\mathbf{Z}_j = \mathbf{D}_j \mathbf{C}_j\)</span>, and the full vector of all <span class="math inline">\(k_j\)</span> level effects is recovered from the free ones by <span class="math inline">\(\boldsymbol\alpha_j^{\text{full}} = \mathbf{C}_j\, \boldsymbol\alpha_j\)</span>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Contextual Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>For graft type (<span class="math inline">\(X_1\)</span>), suppose a sample has 68 patellar tendon, 81 hamstring, and 51 quadriceps tendon grafts, with quadriceps tendon as the omitted level. Then</p>
+<p><span class="math display">\[
+\mathbf{C}_1 =
+\begin{pmatrix}
+1 &amp; 0 \\
+0 &amp; 1 \\
+-\tfrac{68}{51} &amp; -\tfrac{81}{51}
+\end{pmatrix}
+\approx
+\begin{pmatrix}
+1 &amp; 0 \\
+0 &amp; 1 \\
+-1.333 &amp; -1.588
+\end{pmatrix}.
+\]</span></p>
+<p>A patellar tendon patient’s row is <span class="math inline">\((1, 0)\)</span>, a hamstring patient’s row is <span class="math inline">\((0, 1)\)</span>, and a quadriceps tendon patient’s row is <span class="math inline">\((-1.333, -1.588)\)</span>. The quadriceps tendon effect is never estimated directly. It is whatever value makes the patient-weighted effects sum to zero.</p>
+</div>
+</div>
+</section>
+<section id="connecting-back-to-boldsymbolbeta" class="level4" data-number="17.4.1.3">
+<h4 data-number="17.4.1.3" class="anchored" data-anchor-id="connecting-back-to-boldsymbolbeta"><span class="header-section-number">17.4.1.3</span> Connecting back to <span class="math inline">\(\boldsymbol\beta\)</span></h4>
+<p>The OLS notation still applies. The coefficient vector and design matrix are</p>
+<p><span class="math display">\[
+\boldsymbol\beta =
+\big(\mu,\;
+\underbrace{\alpha_{11}, \alpha_{12}}_{X_1},\;
+\underbrace{\alpha_{21}, \dots, \alpha_{29}}_{X_2},\;
+\underbrace{\alpha_{31}, \dots, \alpha_{3,19}}_{X_3}\big)^\top,
+\qquad
+\mathbf{X} = \big[\,\mathbf{1}_n \;\; \mathbf{Z}_1 \;\; \mathbf{Z}_2 \;\; \mathbf{Z}_3\,\big],
+\]</span></p>
+<p>so <span class="math inline">\(\boldsymbol\beta\)</span> has <span class="math inline">\(p + 1 = 31\)</span> entries (<span class="math inline">\(p = 2 + 9 + 19 = 30\)</span>) and <span class="math inline">\(\mathbf{X}\)</span> is <span class="math inline">\(n \times 31\)</span>. In the OLS section, the “<span class="math inline">\(j\)</span>-th predictor” refers to the <span class="math inline">\(j\)</span>-th <strong>column</strong> of <span class="math inline">\(\mathbf{X}\)</span>. From here on, <span class="math inline">\(j\)</span> indexes <strong>factors</strong>, and each factor contributes <span class="math inline">\(k_j - 1\)</span> columns.</p>
+</section>
+<section id="what-the-parameterization-buys-us" class="level4" data-number="17.4.1.4">
+<h4 data-number="17.4.1.4" class="anchored" data-anchor-id="what-the-parameterization-buys-us"><span class="header-section-number">17.4.1.4</span> What the parameterization buys us</h4>
+<p><strong>The columns are centered.</strong> For any column <span class="math inline">\(z_{\cdot jr}\)</span>,</p>
+<p><span class="math display">\[
+\frac{1}{n}\sum_{i=1}^n z_{ijr}
+= \frac{1}{n}\left[n_{jr}(1) + n_{jk_j}\left(-\frac{n_{jr}}{n_{jk_j}}\right)\right] = 0.
+\]</span></p>
+<p>The normal equation for the intercept is <span class="math inline">\(\sum_i \left(Y_i - \mu - \mathbf{z}_i^\top\boldsymbol\alpha\right) = 0\)</span>, which gives <span class="math inline">\(\hat\mu = \bar Y - \bar{\mathbf{z}}^\top \hat{\boldsymbol\alpha} = \bar Y\)</span>. <strong>The intercept equals the sample mean exactly</strong>, under OLS and under any penalty that leaves <span class="math inline">\(\mu\)</span> unpenalized, for every value of <span class="math inline">\(\lambda\)</span>.</p>
+<p><strong>The coefficients have direct interpretations.</strong> <span class="math inline">\(\hat\mu\)</span> is the cohort’s mean LSI, and <span class="math inline">\(\hat\alpha_{2r}\)</span> is how far patients at Tegner level <span class="math inline">\(r\)</span> sit above or below that mean, holding graft type and site at their weighted averages. A difference between two levels, <span class="math inline">\(\alpha_{jr} - \alpha_{js}\)</span>, equals the difference in their means under <strong>every</strong> parameterization; only the reference point changes.</p>
+<p><strong>The fit is unchanged.</strong> Together with the intercept, the weighted columns span the same space as reference-coded or unweighted columns, so the OLS fitted values are identical. The parameterization matters only once a penalty is added. Then, because <span class="math inline">\(\mu\)</span> is not penalized, shrinking the free <span class="math inline">\(\alpha_{jr}\)</span> toward zero pulls every level mean toward <span class="math inline">\(\bar Y\)</span>.</p>
+</section>
+<section id="true-values-under-this-parameterization" class="level4" data-number="17.4.1.5">
+<h4 data-number="17.4.1.5" class="anchored" data-anchor-id="true-values-under-this-parameterization"><span class="header-section-number">17.4.1.5</span> True values under this parameterization</h4>
+<p><span class="math inline">\(X_1\)</span> and <span class="math inline">\(X_3\)</span> have no effect, so <span class="math inline">\(\alpha_{1r} = \alpha_{3r} = 0\)</span> for every level under any coding. For <span class="math inline">\(X_2\)</span>, with true level means <span class="math inline">\(m_r\)</span>,</p>
+<p><span class="math display">\[
+\alpha_{2r} = m_r - \sum_{s=1}^{10} \frac{n_{2s}}{n}\, m_s,
+\]</span></p>
+<p>which depends on each sample’s counts, so we compute it per simulated dataset. With exactly balanced counts (<span class="math inline">\(n_{2s} = 20\)</span>), the truth is <span class="math inline">\(\mu = 1.875\)</span> and <span class="math inline">\(\alpha_{2r} = -1.375\)</span> (level 1), <span class="math inline">\(-0.875\)</span> (levels 2–3), <span class="math inline">\(-0.125\)</span> (levels 4–6), and <span class="math inline">\(+0.875\)</span> (levels 7–10).</p>
+</section>
+<section id="why-weighted-effect-coding" class="level4" data-number="17.4.1.6">
+<h4 data-number="17.4.1.6" class="anchored" data-anchor-id="why-weighted-effect-coding"><span class="header-section-number">17.4.1.6</span> Why weighted effect coding</h4>
 <ol type="1">
-<li>The best way to think about this is that the panel is concerned with how you set up and justify your specific simulations, not what you choose. It is okay to choose the cookie cutter methods for this exam given our situation. We are trying to persuade our reader of something. Consider what you’re trying to do in terms of what will be persuasive and relevant.</li>
-<li>The assumptions that I have made are acceptable. However, it may be important to note more specifically that the lack of interaction terms is based on the data size and research questions. First, the three way table has 600 cells, and many of them will be empty. SO if an interaction dummy column is completely empty, then no coefficient is estimable at all. The data just doesn’t support estimation of all the interaction terms. The research questions we’re exploring are defined on main effects and they remain more clean when we just explore in the case of an additive model. It is easier for us to define what “selected” means.
-<ul>
-<li>“In a write-up, you can state that you use an additive model because the sample size and cell sparsity cannot support factor-by-factor interactions, and because the study questions are about main effects.”</li>
-<li>“Because all predictors are categorical, indicator (dummy) coding provides a saturated basis for each factor’s main effect: with <span class="math inline">\(k_j\)</span> levels, the <span class="math inline">\(k_j - 1\)</span> dummies plus the intercept can represent any pattern of level-specific means. No basis expansion or nonlinear term is therefore needed. Nonlinearity in this setting could arise only through interactions, which are excluded for the reasons given above.”</li>
-</ul></li>
-<li>It doesn’t matter what parameterization you choose truly, but be deliberate about pointing out whether that parameterization allows you to recover the true model, do any type of fusion, and what variable selection means within that parameterization context. If you’re trying to achieve the recovery of the exact model, which parameterization allows for that? If we’re just trying to make good predicitons, who cares about the parameterization?</li>
-<li>Since I’m doing simulation 1 and I have categorical variables, selecting standardize = False is a reasonable decision. Just make a point to explain what that means and why it’s done.</li>
+<li><strong>No factor has a substantive baseline.</strong> Graft types, Tegner levels, and sites have no natural reference level, so we shrink toward the cohort mean rather than toward an arbitrary level.</li>
+<li><strong>The intercept is the sample mean,</strong> an interpretable target that is the same for every method and every <span class="math inline">\(\lambda\)</span>.</li>
+<li><strong>It accounts for imbalance.</strong> Real registry data are unbalanced, with few sedentary patients and some sites much larger than others. Weighting by frequency makes the deviations relative to the patients actually in the cohort. Under our uniform sampling it is nearly identical to unweighted effect coding.</li>
+<li><strong>The penalized effects are as small as possible.</strong> The weighted sum of squares <span class="math inline">\(\sum_r n_{jr}(m_r - c)^2\)</span> is minimized at the weighted mean, so centering there gives the group lasso’s <span class="math inline">\(\ell_2\)</span> penalty the smallest effect vector to shrink.</li>
 </ol>
+<p><strong>Caveats.</strong> The coding is data-dependent: the weights come from each training sample, so the true <span class="math inline">\(\alpha\)</span>’s differ slightly between replicates. The omitted level’s effect is never penalized directly, so even this coding does not treat all levels symmetrically under the lasso. The coding also requires <span class="math inline">\(n_{jk_j} &gt; 0\)</span>, which our rule of redrawing any dataset with an empty level already guarantees.</p>
+</section>
+<section id="implementation" class="level4" data-number="17.4.1.7">
+<h4 data-number="17.4.1.7" class="anchored" data-anchor-id="implementation"><span class="header-section-number">17.4.1.7</span> Implementation</h4>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Weighted effect coding contrast matrix for factor x (omitted level = last by default)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>wec_contrasts <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">omitted =</span> <span class="fu">nlevels</span>(x)) {</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    n_k <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">table</span>(x))</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    k   <span class="ot">&lt;-</span> <span class="fu">nlevels</span>(x)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    C   <span class="ot">&lt;-</span> <span class="fu">diag</span>(k)[, <span class="sc">-</span>omitted, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    C[omitted, ] <span class="ot">&lt;-</span> <span class="sc">-</span>n_k[<span class="sc">-</span>omitted] <span class="sc">/</span> n_k[omitted]</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">dimnames</span>(C) <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">levels</span>(x), <span class="fu">levels</span>(x)[<span class="sc">-</span>omitted])</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    C</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Contrasts are built from the TRAINING data and reused for any test data</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>wec_list <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">X_1 =</span> <span class="fu">wec_contrasts</span>(sample_data<span class="sc">$</span>X_1),</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">X_2 =</span> <span class="fu">wec_contrasts</span>(sample_data<span class="sc">$</span>X_2),</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">X_3 =</span> <span class="fu">wec_contrasts</span>(sample_data<span class="sc">$</span>X_3)</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>X_wec <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data, <span class="at">contrasts.arg =</span> wec_list)</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(X_wec)                            <span class="co"># 200 x 31</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 200  31</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">colMeans</span>(X_wec[, <span class="sc">-</span><span class="dv">1</span>]))), <span class="dv">12</span>)  <span class="co"># 0: every coded column is centered</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+<p>For any method whose output uses a different coding, such as the fusion fit, we convert its full vector of level effects <span class="math inline">\(\boldsymbol\ell_j\)</span> to weighted deviations with <span class="math inline">\(\alpha_{jr} = \ell_{jr} - \sum_s (n_{js}/n)\,\ell_{js}\)</span>. Because selection and fusion are judged from differences between level effects, this conversion does not change any metric.</p>
+</section>
+</section>
+</section>
+<section id="the-lasso" class="level2" data-number="17.5">
+<h2 data-number="17.5" class="anchored" data-anchor-id="the-lasso"><span class="header-section-number">17.5</span> The Lasso</h2>
+<section id="the-penalty" class="level3" data-number="17.5.1">
+<h3 data-number="17.5.1" class="anchored" data-anchor-id="the-penalty"><span class="header-section-number">17.5.1</span> The Penalty</h3>
+<p>The first method of regularization we will explore is the usual Lasso, whcih stands for Least Absolute Shrinkage and Selection Operator. In order to estimate the $beta$ vector under the Lasso, we add an <span class="math inline">\(L_1\)</span> penalty term, and our new objective function plus penalty is shown below.</p>
+<p><span class="math display">\[\hat{\beta}_{\text{lasso}} = \underset{\beta}{\arg\min}\  \|Y - X\beta\|_2^2 + \lambda\|\beta\|_1\]</span> where <span class="math inline">\(\|\beta\|_1 = \sum_j |\beta_j|\)</span> is the <span class="math inline">\(L_1\)</span> norm.</p>
+<p><span class="math inline">\(\lambda \ge 0\)</span> is the tuning parameter for the penalty, and it penalizes large coefficients.</p>
+<ul>
+<li>As <span class="math inline">\(\lambda -&gt; 0, \hat{\beta}_{\text{beta}} -&gt; \hat{\beta}_{\text{OLS}}\)</span></li>
+<li>As <span class="math inline">\(\lambda -&gt; \infty, \hat{\beta}_{\text{lasso}} -&gt; \textbf{0}_p\)</span></li>
+</ul>
+<p>We can think of this penalty as “pushing” our solutions toward the zero vector with increasing <span class="math inline">\(\lambda\)</span> values.</p>
+<p>The lasso is designed for variable selection. Because we’re using the <span class="math inline">\(L_1\)</span> norm, and it’s non differentiable at zero, we have some key qualities. 1. Variable selection is performed, because individual coefficients may be set to zero. 2. There is no closed form solution, so we complete iterative updates by one coefficient at a time, cycling through predictors until convergence. This process is coordinate descent.</p>
+</section>
+<section id="parameterization-1" class="level3" data-number="17.5.2">
+<h3 data-number="17.5.2" class="anchored" data-anchor-id="parameterization-1"><span class="header-section-number">17.5.2</span> Parameterization</h3>
+<p>Now, enter our parameterization decision and the context of this categorical predictors situation.</p>
+<p>Recall our two key questions. 1. Variable selection: Can a method correctly identify which categorical predictors matter? 2. Category fusion: Can a method correctly identify categories that have identical effects?</p>
+<p>The Lasso is designed to answer the variable selection question. It pushes coefficients completely to zero, which allows us to determine which predictors matter by those coefficients that remain in the model.</p>
+<p>The Lasso will have a more difficult time addressing category fusion. When we do the lasso, we’re pushing our coefficients toward zero, but depending on the parameterization and which terms are getting penalized, we may be pushing our categorical group means toward a baseline we havent chosen deliberately.</p>
+<p>What this means is that under a typical reference cell coding, we typically leave out the intercept in our penalization, and so we’re going to be pushing all of our remaining predictor group means toward the reference level. In some cases, that make sense, but in other cases we may desire to push toward the mean of the full group instead.</p>
+<p>Despite the limitations, for the purpose of exploration and comparison between these methods, we will proceed with reference cell coding.</p>
+</section>
+<section id="model-statement" class="level3" data-number="17.5.3">
+<h3 data-number="17.5.3" class="anchored" data-anchor-id="model-statement"><span class="header-section-number">17.5.3</span> Model statement</h3>
+</section>
+<section id="selecting-lambda" class="level3" data-number="17.5.4">
+<h3 data-number="17.5.4" class="anchored" data-anchor-id="selecting-lambda"><span class="header-section-number">17.5.4</span> Selecting <span class="math inline">\(\lambda\)</span></h3>
+</section>
+<section id="example-fit-with-glmnet" class="level3" data-number="17.5.5">
+<h3 data-number="17.5.5" class="anchored" data-anchor-id="example-fit-with-glmnet"><span class="header-section-number">17.5.5</span> Example fit with glmnet</h3>
+</section>
+<section id="comments-on-resulting-model" class="level3" data-number="17.5.6">
+<h3 data-number="17.5.6" class="anchored" data-anchor-id="comments-on-resulting-model"><span class="header-section-number">17.5.6</span> Comments on resulting model</h3>
+</section>
+</section>
+<section id="group-lasso" class="level2" data-number="17.6">
+<h2 data-number="17.6" class="anchored" data-anchor-id="group-lasso"><span class="header-section-number">17.6</span> Group Lasso</h2>
+<section id="the-penalty-1" class="level3" data-number="17.6.1">
+<h3 data-number="17.6.1" class="anchored" data-anchor-id="the-penalty-1"><span class="header-section-number">17.6.1</span> The Penalty</h3>
+</section>
+<section id="parameterization-2" class="level3" data-number="17.6.2">
+<h3 data-number="17.6.2" class="anchored" data-anchor-id="parameterization-2"><span class="header-section-number">17.6.2</span> Parameterization</h3>
+</section>
+<section id="model-statement-1" class="level3" data-number="17.6.3">
+<h3 data-number="17.6.3" class="anchored" data-anchor-id="model-statement-1"><span class="header-section-number">17.6.3</span> Model statement</h3>
+</section>
+<section id="selecting-lambda-1" class="level3" data-number="17.6.4">
+<h3 data-number="17.6.4" class="anchored" data-anchor-id="selecting-lambda-1"><span class="header-section-number">17.6.4</span> Selecting <span class="math inline">\(\lambda\)</span></h3>
+</section>
+<section id="example-fit-with-gglasso" class="level3" data-number="17.6.5">
+<h3 data-number="17.6.5" class="anchored" data-anchor-id="example-fit-with-gglasso"><span class="header-section-number">17.6.5</span> Example fit with gglasso</h3>
+</section>
+<section id="comments-on-resulting-model-1" class="level3" data-number="17.6.6">
+<h3 data-number="17.6.6" class="anchored" data-anchor-id="comments-on-resulting-model-1"><span class="header-section-number">17.6.6</span> Comments on resulting model</h3>
+</section>
+</section>
+<section id="fusion" class="level2" data-number="17.7">
+<h2 data-number="17.7" class="anchored" data-anchor-id="fusion"><span class="header-section-number">17.7</span> Fusion</h2>
+<section id="the-penalty-2" class="level3" data-number="17.7.1">
+<h3 data-number="17.7.1" class="anchored" data-anchor-id="the-penalty-2"><span class="header-section-number">17.7.1</span> The Penalty</h3>
+</section>
+<section id="parameterization-3" class="level3" data-number="17.7.2">
+<h3 data-number="17.7.2" class="anchored" data-anchor-id="parameterization-3"><span class="header-section-number">17.7.2</span> Parameterization</h3>
+</section>
+<section id="model-statement-2" class="level3" data-number="17.7.3">
+<h3 data-number="17.7.3" class="anchored" data-anchor-id="model-statement-2"><span class="header-section-number">17.7.3</span> Model statement</h3>
+</section>
+<section id="selecting-lambda-2" class="level3" data-number="17.7.4">
+<h3 data-number="17.7.4" class="anchored" data-anchor-id="selecting-lambda-2"><span class="header-section-number">17.7.4</span> Selecting <span class="math inline">\(\lambda\)</span></h3>
+</section>
+<section id="example-fit-with-smurf" class="level3" data-number="17.7.5">
+<h3 data-number="17.7.5" class="anchored" data-anchor-id="example-fit-with-smurf"><span class="header-section-number">17.7.5</span> Example fit with smurf</h3>
+</section>
+<section id="comments-on-resulting-model-2" class="level3" data-number="17.7.6">
+<h3 data-number="17.7.6" class="anchored" data-anchor-id="comments-on-resulting-model-2"><span class="header-section-number">17.7.6</span> Comments on resulting model</h3>
+</section>
+</section>
+<section id="simulation" class="level2" data-number="17.8">
+<h2 data-number="17.8" class="anchored" data-anchor-id="simulation"><span class="header-section-number">17.8</span> Simulation</h2>
+<section id="combine-each-example-fit-into-a-loop-with-n500" class="level3" data-number="17.8.1">
+<h3 data-number="17.8.1" class="anchored" data-anchor-id="combine-each-example-fit-into-a-loop-with-n500"><span class="header-section-number">17.8.1</span> combine each example fit into a loop with n=500</h3>
+<ul>
+<li>save the results to an exported file after running</li>
+</ul>
+</section>
+</section>
+<section id="results" class="level2" data-number="17.9">
+<h2 data-number="17.9" class="anchored" data-anchor-id="results"><span class="header-section-number">17.9</span> Results</h2>
+<ul>
+<li><p>build graphs and tables</p></li>
+<li><p>did variable selection happen</p></li>
+<li><p>did category fusion happen</p></li>
+</ul>
+</section>
+<section id="conclusion-and-recommendation" class="level2" data-number="17.10">
+<h2 data-number="17.10" class="anchored" data-anchor-id="conclusion-and-recommendation"><span class="header-section-number">17.10</span> Conclusion and Recommendation</h2>
 
 
 </section>

@@ -15,10 +15,14 @@ We will explore the methods in the context of two key questions:
     - Building on the previous example, if Gender is split to Male and Female, and Race is split to White, Black, Mexican, Hispanic, and Other, can we determine which, if any, of these groups within a predictor have the same effect on BMI?
 
 ### Methods in Question
-As stated in the opening paragraph, the methods in comparison here will be the Lasso, Group Lasso, and the category fusion method sometimes called CAS-ANOVA from Tutx, G & Gertheiss, J (2016). We will walk through the math and code for implementing each of these models in the sections that follow. 
+As stated in the opening paragraph, the methods in comparison here will be the Lasso, Group Lasso, and the category fusion method sometimes called CAS-ANOVA from Tutz, G & Gertheiss, J (2016). We will walk through the math and code for implementing each of these methods in the sections that follow. 
 
 ### Intended Exploration
 To explore and compare the methods, we will complete simulations with a defined data generation model with 3 categorical variables. We will fit linear regression models with 3 predictors, making deliberate choices about the parameterization, and completing cross validation to select the tuning parameters for penalties. We will show visualizations and tables that help illustrate differences in predictive performance, variable selection, and recovery of the underlying category structure. All of the discussion will point back to the two key questions defined above, and we will conclude with a summary and recommendation.
+
+::: {.callout-note}
+To assist with the contextualization of the problem and the reasoning about decisions for parameterization, interpretation, and more, we will occasionally reference a concrete example from Sports Medicine as needed. The example will be ACL Reconstruction research and return-to-sport testing.
+:::
 
 ## Data Generation Model
 
@@ -32,8 +36,21 @@ The data generation model has been defined as follows. It is a standard linear r
 
 $$Y = 0.5\,I_{(X_2 \in \{1\})} + 1\,I_{(X_2 \in \{2,3\})} +1.75\,I_{(X_2 \in \{4,5,6\})}+2.75\,I_{(X_2 \in \{7,8,9,10\})} + \epsilon\qquad \epsilon \sim N(0,1)$$
 
-For simplicity, we have elected to use a uniform sample within each variable.
-- "Each predictor is sampled independently, with each observation's level drawn from a discrete uniform distribution over that predictor's levels (each level has probability $1/k_j$). The levels are therefore balanced in expectation, but the counts vary from one simulated dataset to the next."
+For simplicity, we have elected to sample each categorical predictor, $X_i$, from a discrete uniform distribution over the predictor's levels, where each level probability $1/k_j$. The samples are independent and random, and the counts vary between simulated datasets.
+
+::: {.callout-note}
+### Contextual Note
+In the context of ACL Reconstruction research, there is a group called ARROW, which is a research workgroup that pools data across clinical sites. Clinicians perform ACL Reconstruction surgeries, collect data about the patient throughout the injury, surgery, and rehabilitation process, and compile the data in a shared registry.
+
+We can imagine that our variables could have the following meanings:
+
+- $Y$ is quadriceps Limb Symetry Index (LSI) at return-to-sport testing. The target is $\ge$ 90% for clearing full cutting, pivoting, and team play. The scale of $Y$ does not exactly align, but for a conceptual understanding, it fills the need for a continuous outcome.
+- $X_1$ is graft type, with 3 levels: patellar tendon, hamstring, and quadriceps tendon. In our example, these have no true effect.
+- $X_2$ is pre-injury Tenger Level. The Tenger activity scale is a patient-reported 0-10 rating of activity level based on work ans sport. Low numbers are for sedentary work and walking, the middle range is recreational sport and moderate labor, and the top range is competitive sport, where 10 is national or elite level pivoting sports like soccer. Typically, pre-injury Tenger is recorded. Level 0 corresponds to sick leave/disability, which rarely shows up in the ARROW cohort and doesn't have a level in our theoretical example, so we will consider the 10 levels to collapse into the four tiers: sedentary (1), light activity (2-3), recreational sport (4-6), and competitive sport (7-10).
+- $X_3$ is ARROW site, with 20 levels. In our example, the site has no true effect, and on average we will see 10 patients per site.
+:::
+
+### Generating a sample
 
 We define a function below for generating data, because we will want to use that later in our simulation steps. As below, most code throughout the document will be folded for readibility, but may be expanded for the reader to view as desired.
 
@@ -85,7 +102,7 @@ head(sample_data) |>
     )
 ```
 
-A quick visualization of the three categorical variables may help contextualize the data generation model for the remainder of the exploration.
+A quick visualization of the three categorical variables may also help demonstrate the data generation model for the remainder of the exploration.
 
 ```{r}
 #| code-fold: true
@@ -117,31 +134,364 @@ mtext(expression(italic(Y)), side = 2, outer = TRUE, line = 0.8, cex = 1.1)
 mtext(expression("Categorical Predictors of" ~ italic(Y)), side = 3, outer = TRUE, line = 1.0, cex = 1.3, font = 2)
 ```
 
-In the visualization, we can observe the relationship we defined between $X_2$ and $Y$, while there is no relationship between $X_1$ or $X_3$ and $Y$. This will be important to keep in mind as we progress through our exploration and consider how we expect each predictor to be handled during variable selection and category fusion.
+In the visualization, we can observe the relationship we defined between $X_2$ and $Y$, while there is no relationship between $X_1$ or $X_3$ and $Y$. This will be important to keep in mind as we progress through our exploration and consider how we expect each predictor to be handled in relation to variable selection and category fusion.
 
 ## Model Assumptions
 
 To estabish a clear understanding of the methods and approaches that follow, we need to address a few key assumptions. 
 
-1. **Uniform Sample**: We have already mentioned the uniform sampling of levels within each categorical predictor generated above.
-2. **Nominal Data**: Importantly, we also assume that these groups are nominal, not ordinal, which affects the implementation of fusion methods specifically.
-3. **Additive Model**: We elect to use a strictly additive model without interactions or non-linearity included in the model fitting processes. While these are important decisions to make in model fitting generally, we want to focus the exploration here on our two key questions. For simplicity and maintaining the identifiability of our design matrix, we will use a simple additive model.
-4. **Parameterization**: Not sure if this is the spot to make a note or not. Might be better saved for each individual method exploration or it's own section below.
+1. **Uniform Sample**: We have already mentioned the uniform random sampling of levels within each categorical predictor generated above.
+2. **Nominal Data**: Importantly, we also assume that these groups are nominal, not ordinal, which affects the implementation of fusion methods specifically. In the context of our ACL Reconstruction example, the $X_2$ levels could be considered ordinal, but $X_1$ and $X_3$ are not, so we will maintain nominal groups.
+3. **Additive Model**: We elect to use a strictly additive model without interactions or non-linearity included in the model fitting processes. While these are important decisions to make in model fitting generally, we want to focus the exploration here on our two key questions. For simplicity of addressing those questions related to the main effects and maintaining the identifiability of our design matrix given the dataset sizes, we will use a simple additive model.
 
-## Questions
-1. I was initially having a hard time conceptualizing / working through this as a method comparison rather than a project where we do eda, modeling, and prediction on a new dataset. Can you help me work through how I'm approaching this process and the best way to think about it? 
-2. Are the assumptions that I have made acceptable? Specifically the additive model without interactions or non-linearity?
-3. I'm pretty confused about the parameterization decision. I understand that we have four options to choose from, but I'm trying to make a deliberate decision that holds up across the lasso, group lasso, and fusion methods. Can you help me talk through the decision so that I better understand it?
-4. In glmnet, should I be using `standardize = TRUE`, which rescales each dummy or contrast column before applying the penalty? This interacts with the parameterization in a meaningful way, because the penalty is then not the same across every level.
-    - I'm leaning toward `FALSE` because I like the explainability of "every level gets the same penalty", but I don't know exactly how that lines up with group and fusion or even makes sense in the current situation.
+## The Linear Model and Ordinary Least Squares (OLS)
 
-## Notes post question discussion
-1. The best way to think about this is that the panel is concerned with how you set up and justify your specific simulations, not what you choose. It is okay to choose the cookie cutter methods for this exam given our situation. We are trying to persuade our reader of something. Consider what you're trying to do in terms of what will be persuasive and relevant.
-2. The assumptions that I have made are acceptable. However, it may be important to note more specifically that the lack of interaction terms is based on the data size and research questions. First, the three way table has 600 cells, and many of them will be empty. SO if an interaction dummy column is completely empty, then no coefficient is estimable at all. The data just doesn't support estimation of all the interaction terms. The research questions we're exploring are defined on main effects and they remain more clean when we just explore in the case of an additive model. It is easier for us to define what "selected" means. 
-    - "In a write-up, you can state that you use an additive model because the sample size and cell sparsity cannot support factor-by-factor interactions, and because the study questions are about main effects."
-    - "Because all predictors are categorical, indicator (dummy) coding provides a saturated basis for each factor's main effect: with $k_j$ levels, the $k_j - 1$ dummies plus the intercept can represent any pattern of level-specific means. No basis expansion or nonlinear term is therefore needed. Nonlinearity in this setting could arise only through interactions, which are excluded for the reasons given above."
-3. It doesn't matter what parameterization you choose truly, but be deliberate about pointing out whether that parameterization allows you to recover the true model, do any type of fusion, and what variable selection means within that parameterization context. If you're trying to achieve the recovery of the exact model, which parameterization allows for that? If we're just trying to make good predicitons, who cares about the parameterization?
-4. Since I'm doing simulation 1 and I have categorical variables, selecting standardize = False is a reasonable decision. Just make a point to explain what that means and why it's done.
+Before we jump into the different methods of regularization, it is important to establish the baseline model and objective function that we are applying regularization to. We are using the Linear Model, applying the Ordinary Least Squares (OLS) objective funciton, and then penalizing through our regularization methods.
 
+So first, the Linear Model is what we're trying to fit. You may recognize how our data generation model above resembles this.
+
+In matrix notation,
+$$
+\begin{aligned}
+\mathbb{E}[\mathbf{Y} \mid \mathbf{X}] &= \mathbf{X}\boldsymbol{\beta} \\
+\operatorname{Var}(\mathbf{Y} \mid \mathbf{X}) &= \sigma^2 \mathbf{I}_n
+\end{aligned}
+$$
+
+Alternatively,
+
+$$
+\mathbf{Y} = \mathbf{X}\boldsymbol{\beta} + \boldsymbol{\varepsilon},
+\qquad
+\boldsymbol{\varepsilon} \sim \mathcal{N}\!\left(\mathbf{0}_n,\; \sigma^2 \mathbf{I}_n\right)
+$$
+where:
+
+- $\mathbf{Y}$: is an $n \times 1$ vector of outcomes, where $Y_i$ is the outcome for observation $i$
+- $\mathbf{X}$: is the $n \times (p+1)$ design matrix, where the first column is all ones for the intercept; $X_{ij}$ is the $j$-th predictor value for observation $i$
+- $\boldsymbol{\beta}$: is the $(p+1) \times 1$ coefficient vector, $\beta_0$ is the intercept, $\beta_j$ is the coefficient for the $j$-th predictor
+- $\sigma^2$: is a scalar for the conditional variance
+- $\boldsymbol{\varepsilon}$: is an $n \times 1$ error vector
+- $\mathbf{0}_n$: is a vector of all zeros of length $n$
+- $\mathbf{I}_n$: is the identity matrix of size $n$
+
+The interpretations and design of $X$ and $B$ can change based on our parameterization decisions.
+
+Now to estimate the value of $\beta$ we apply the OLS objective function, which minimizes the sum of squared residuals.
+
+
+$$\hat{\mathbf{\beta}} = \underset{\mathbf{\beta}}{\arg\min} \|Y - X\mathbf{\beta}\|^2$$
+
+The OLS equation will be the foundation for the regularization we outline in the methods that follow.
+
+### Parameterization
+
+The linear model above is written for generic numeric columns of $\mathbf{X}$. Our predictors
+are factors, so before fitting anything we must decide how each factor becomes columns of
+$\mathbf{X}$. That decision is the **parameterization**. It does not change the OLS fitted
+values, but it changes what each coefficient means, and once we add a penalty, it changes what
+the penalty shrinks toward.
+
+#### The additive model and why it needs a constraint
+
+For patient $i$ with levels $X_{i1} = a$, $X_{i2} = b$, and $X_{i3} = c$, the additive model is
+
+$$
+\mathbb{E}[Y_i] = \mu + \alpha_{1a} + \alpha_{2b} + \alpha_{3c},
+$$
+
+where $\alpha_{jr}$ is the effect of level $r$ of factor $j$, for $r = 1, \dots, k_j$. Written
+this way, the model has $1 + 3 + 10 + 20 = 34$ parameters.
+
+Suppose we built $\mathbf{X}$ with an intercept and one indicator column for **every** level.
+Let $\mathbf{D}_j$ be the $n \times k_j$ matrix of indicators for factor $j$. Each patient is at
+exactly one level, so each row of $\mathbf{D}_j$ sums to 1, that is,
+$\mathbf{D}_j \mathbf{1}_{k_j} = \mathbf{1}_n$. The columns of every $\mathbf{D}_j$ therefore
+add up to the intercept column, and $\mathbf{X}$ is rank deficient. Equivalently, adding a
+constant $c$ to $\mu$ and subtracting $c$ from every $\alpha_{jr}$ of one factor leaves every
+mean unchanged. Infinitely many coefficient vectors give the same fit, and
+$\mathbf{X}^\top\mathbf{X}$ cannot be inverted.
+
+To make the coefficients unique, we impose **one constraint per factor**, which leaves
+$34 - 3 = 31$ free parameters. The choice of constraint is the choice of parameterization:
+
+| Constraint | Name | $\alpha_{jr}$ means | Intercept means |
+|---|---|---|---|
+| $\alpha_{j1} = 0$ | Reference cell | Contrast with level 1 | Mean at the reference level of every factor |
+| $\sum_r \alpha_{jr} = 0$ | Unweighted effect | Deviation from the unweighted average of the level means | Unweighted average across levels |
+| $\sum_r n_{jr}\,\alpha_{jr} = 0$ | **Weighted effect** | Deviation from the frequency-weighted mean | The sample mean $\bar Y$ |
+
+Here $n_{jr}$ is the number of patients at level $r$ of factor $j$ in the training sample.
+We use **weighted effect coding**.
+
+#### From the constraint to the design matrix
+
+The weighted constraint for factor $j$ is
+
+$$
+\sum_{r=1}^{k_j} n_{jr}\,\alpha_{jr} = 0.
+$$
+
+We solve it for the last level, which becomes the omitted level:
+
+$$
+\alpha_{jk_j} = -\sum_{r=1}^{k_j - 1} \frac{n_{jr}}{n_{jk_j}}\,\alpha_{jr}.
+$$
+
+Only the first $k_j - 1$ effects are free; the last is determined by the others. Substituting
+this into the model shows what the design matrix must contain. A patient at level $r < k_j$
+contributes $\alpha_{jr}$. A patient at the omitted level contributes
+$\sum_{r<k_j} \left(-n_{jr}/n_{jk_j}\right)\alpha_{jr}$. So the column of $\mathbf{X}$ that
+multiplies $\alpha_{jr}$ has entries
+
+$$
+z_{ijr} =
+\begin{cases}
+1 & \text{if } X_{ij} = r, \\[2pt]
+-\dfrac{n_{jr}}{n_{jk_j}} & \text{if } X_{ij} = k_j, \\[6pt]
+0 & \text{otherwise.}
+\end{cases}
+$$
+
+Collecting these coefficients gives the $k_j \times (k_j - 1)$ **contrast matrix**, with one row
+per level and one column per free coefficient:
+
+$$
+\mathbf{C}_j =
+\begin{pmatrix}
+1 & 0 & \cdots & 0 \\
+0 & 1 & \cdots & 0 \\
+\vdots & & \ddots & \vdots \\
+0 & 0 & \cdots & 1 \\
+-\frac{n_{j1}}{n_{jk_j}} & -\frac{n_{j2}}{n_{jk_j}} & \cdots & -\frac{n_{j,k_j-1}}{n_{jk_j}}
+\end{pmatrix}.
+$$
+
+The coded columns for factor $j$ are $\mathbf{Z}_j = \mathbf{D}_j \mathbf{C}_j$, and the full
+vector of all $k_j$ level effects is recovered from the free ones by
+$\boldsymbol\alpha_j^{\text{full}} = \mathbf{C}_j\, \boldsymbol\alpha_j$.
+
+::: {.callout-note}
+### Contextual Note
+For graft type ($X_1$), suppose a sample has 68 patellar tendon, 81 hamstring, and
+51 quadriceps tendon grafts, with quadriceps tendon as the omitted level. Then
+
+$$
+\mathbf{C}_1 =
+\begin{pmatrix}
+1 & 0 \\
+0 & 1 \\
+-\tfrac{68}{51} & -\tfrac{81}{51}
+\end{pmatrix}
+\approx
+\begin{pmatrix}
+1 & 0 \\
+0 & 1 \\
+-1.333 & -1.588
+\end{pmatrix}.
+$$
+
+A patellar tendon patient's row is $(1, 0)$, a hamstring patient's row is $(0, 1)$, and a
+quadriceps tendon patient's row is $(-1.333, -1.588)$. The quadriceps tendon effect is never
+estimated directly. It is whatever value makes the patient-weighted effects sum to zero.
+:::
+
+#### Connecting back to $\boldsymbol\beta$
+
+The OLS notation still applies. The coefficient vector and design matrix are
+
+$$
+\boldsymbol\beta =
+\big(\mu,\;
+\underbrace{\alpha_{11}, \alpha_{12}}_{X_1},\;
+\underbrace{\alpha_{21}, \dots, \alpha_{29}}_{X_2},\;
+\underbrace{\alpha_{31}, \dots, \alpha_{3,19}}_{X_3}\big)^\top,
+\qquad
+\mathbf{X} = \big[\,\mathbf{1}_n \;\; \mathbf{Z}_1 \;\; \mathbf{Z}_2 \;\; \mathbf{Z}_3\,\big],
+$$
+
+so $\boldsymbol\beta$ has $p + 1 = 31$ entries ($p = 2 + 9 + 19 = 30$) and $\mathbf{X}$ is
+$n \times 31$. In the OLS section, the "$j$-th predictor" refers to the $j$-th **column** of
+$\mathbf{X}$. From here on, $j$ indexes **factors**, and each factor contributes $k_j - 1$ columns.
+
+#### What the parameterization buys us
+
+**The columns are centered.** For any column $z_{\cdot jr}$,
+
+$$
+\frac{1}{n}\sum_{i=1}^n z_{ijr}
+= \frac{1}{n}\left[n_{jr}(1) + n_{jk_j}\left(-\frac{n_{jr}}{n_{jk_j}}\right)\right] = 0.
+$$
+
+The normal equation for the intercept is $\sum_i \left(Y_i - \mu - \mathbf{z}_i^\top\boldsymbol\alpha\right) = 0$,
+which gives $\hat\mu = \bar Y - \bar{\mathbf{z}}^\top \hat{\boldsymbol\alpha} = \bar Y$. **The
+intercept equals the sample mean exactly**, under OLS and under any penalty that leaves $\mu$
+unpenalized, for every value of $\lambda$.
+
+**The coefficients have direct interpretations.** $\hat\mu$ is the cohort's mean LSI, and
+$\hat\alpha_{2r}$ is how far patients at Tegner level $r$ sit above or below that mean, holding
+graft type and site at their weighted averages. A difference between two levels,
+$\alpha_{jr} - \alpha_{js}$, equals the difference in their means under **every**
+parameterization; only the reference point changes.
+
+**The fit is unchanged.** Together with the intercept, the weighted columns span the same space
+as reference-coded or unweighted columns, so the OLS fitted values are identical. The
+parameterization matters only once a penalty is added. Then, because $\mu$ is not penalized,
+shrinking the free $\alpha_{jr}$ toward zero pulls every level mean toward $\bar Y$.
+
+#### True values under this parameterization
+
+$X_1$ and $X_3$ have no effect, so $\alpha_{1r} = \alpha_{3r} = 0$ for every level under any
+coding. For $X_2$, with true level means $m_r$,
+
+$$
+\alpha_{2r} = m_r - \sum_{s=1}^{10} \frac{n_{2s}}{n}\, m_s,
+$$
+
+which depends on each sample's counts, so we compute it per simulated dataset. With exactly
+balanced counts ($n_{2s} = 20$), the truth is $\mu = 1.875$ and
+$\alpha_{2r} = -1.375$ (level 1), $-0.875$ (levels 2–3), $-0.125$ (levels 4–6), and
+$+0.875$ (levels 7–10).
+
+#### Why weighted effect coding
+
+1. **No factor has a substantive baseline.** Graft types, Tegner levels, and sites have no
+   natural reference level, so we shrink toward the cohort mean rather than toward an
+   arbitrary level.
+2. **The intercept is the sample mean,** an interpretable target that is the same for every
+   method and every $\lambda$.
+3. **It accounts for imbalance.** Real registry data are unbalanced, with few sedentary patients
+   and some sites much larger than others. Weighting by frequency makes the deviations relative
+   to the patients actually in the cohort. Under our uniform sampling it is nearly identical to
+   unweighted effect coding.
+4. **The penalized effects are as small as possible.** The weighted sum of squares
+   $\sum_r n_{jr}(m_r - c)^2$ is minimized at the weighted mean, so centering there gives the
+   group lasso's $\ell_2$ penalty the smallest effect vector to shrink.
+
+**Caveats.** The coding is data-dependent: the weights come from each training sample, so the
+true $\alpha$'s differ slightly between replicates. The omitted level's effect is never
+penalized directly, so even this coding does not treat all levels symmetrically under the
+lasso. The coding also requires $n_{jk_j} > 0$, which our rule of redrawing any dataset with an
+empty level already guarantees.
+
+#### Implementation
+
+```{r}
+#| code-fold: true
+#| label: wec-contrasts
+
+# Weighted effect coding contrast matrix for factor x (omitted level = last by default)
+wec_contrasts <- function(x, omitted = nlevels(x)) {
+    n_k <- as.numeric(table(x))
+    k   <- nlevels(x)
+    C   <- diag(k)[, -omitted, drop = FALSE]
+    C[omitted, ] <- -n_k[-omitted] / n_k[omitted]
+    dimnames(C) <- list(levels(x), levels(x)[-omitted])
+    C
+}
+
+# Contrasts are built from the TRAINING data and reused for any test data
+wec_list <- list(
+    X_1 = wec_contrasts(sample_data$X_1),
+    X_2 = wec_contrasts(sample_data$X_2),
+    X_3 = wec_contrasts(sample_data$X_3)
+)
+
+X_wec <- model.matrix(~ X_1 + X_2 + X_3, data = sample_data, contrasts.arg = wec_list)
+
+dim(X_wec)                            # 200 x 31
+round(max(abs(colMeans(X_wec[, -1]))), 12)  # 0: every coded column is centered
+```
+
+For any method whose output uses a different coding, such as the fusion fit, we convert its
+full vector of level effects $\boldsymbol\ell_j$ to weighted deviations with
+$\alpha_{jr} = \ell_{jr} - \sum_s (n_{js}/n)\,\ell_{js}$. Because selection and fusion are
+judged from differences between level effects, this conversion does not change any metric.
+
+
+## The Lasso
+
+### The Penalty 
+The first method of regularization we will explore is the usual Lasso, whcih stands for Least Absolute Shrinkage and Selection Operator. In order to estimate the \$beta$ vector under the Lasso, we add an $L_1$ penalty term, and our new objective function plus penalty is shown below.
+
+$$\hat{\beta}_{\text{lasso}} = \underset{\beta}{\arg\min}\  \|Y - X\beta\|_2^2 + \lambda\|\beta\|_1$$
+where $\|\beta\|_1 = \sum_j |\beta_j|$ is the $L_1$ norm.
+
+$\lambda \ge 0$ is the tuning parameter for the penalty, and it penalizes large coefficients.
+
+- As $\lambda -> 0, \hat{\beta}_{\text{beta}} -> \hat{\beta}_{\text{OLS}}$
+- As $\lambda -> \infty, \hat{\beta}_{\text{lasso}} -> \textbf{0}_p$
+
+We can think of this penalty as "pushing" our solutions toward the zero vector with increasing $\lambda$ values.
+
+The lasso is designed for variable selection. Because we're using the $L_1$ norm, and it's non differentiable at zero, we have some key qualities.
+1. Variable selection is performed, because individual coefficients may be set to zero.
+2. There is no closed form solution, so we complete iterative updates by one coefficient at a time, cycling through predictors until convergence. This process is coordinate descent.
+
+### Parameterization
+
+Now, enter our parameterization decision and the context of this categorical predictors situation.
+
+Recall our two key questions.
+1. Variable selection: Can a method correctly identify which categorical predictors matter?
+2. Category fusion: Can a method correctly identify categories that have identical effects?
+
+The Lasso is designed to answer the variable selection question. It pushes coefficients completely to zero, which allows us to determine which predictors matter by those coefficients that remain in the model.
+
+The Lasso will have a more difficult time addressing category fusion. When we do the lasso, we're pushing our coefficients toward zero, but depending on the parameterization and which terms are getting penalized, we may be pushing our categorical group means toward a baseline we havent chosen deliberately.
+
+What this means is that under a typical reference cell coding, we typically leave out the intercept in our penalization, and so we're going to be pushing all of our remaining predictor group means toward the reference level. In some cases, that make sense, but in other cases we may desire to push toward the mean of the full group instead.
+
+Despite the limitations, for the purpose of exploration and comparison between these methods, we will proceed with reference cell coding.
+
+### Model statement
+
+### Selecting $\lambda$
+
+### Example fit with glmnet
+
+### Comments on resulting model
+
+## Group Lasso
+
+### The Penalty
+
+### Parameterization
+
+### Model statement
+
+### Selecting $\lambda$
+
+### Example fit with gglasso
+
+### Comments on resulting model
+
+
+## Fusion
+
+### The Penalty
+
+### Parameterization
+
+### Model statement
+
+### Selecting $\lambda$
+
+### Example fit with smurf
+
+### Comments on resulting model
+
+## Simulation
+
+### combine each example fit into a loop with n=500
+- save the results to an exported file after running
+
+## Results
+- build graphs and tables
+
+- did variable selection happen
+- did category fusion happen
+
+## Conclusion and Recommendation 
 
 
