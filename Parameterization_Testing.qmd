@@ -216,3 +216,267 @@ yhat_1se
 
 Is this for calculating the MSE?
 
+
+
+
+
+## From claude
+### Parameterization
+
+The linear model above is written for generic numeric columns of $\mathbf{X}$. Our predictors
+are factors, so before fitting anything we must decide how each factor becomes columns of
+$\mathbf{X}$. That decision is the **parameterization**. It does not change the OLS fitted
+values, but it changes what each coefficient means, and once we add a penalty, it changes what
+the penalty shrinks toward.
+
+#### The additive model and why it needs a constraint
+
+For patient $i$ with levels $X_{i1} = a$, $X_{i2} = b$, and $X_{i3} = c$, the additive model is
+
+$$
+\mathbb{E}[Y_i] = \mu + \alpha_{1a} + \alpha_{2b} + \alpha_{3c},
+$$
+
+where $\alpha_{jr}$ is the effect of level $r$ of factor $j$, for $r = 1, \dots, k_j$. Written
+this way, the model has $1 + 3 + 10 + 20 = 34$ parameters.
+
+Let $I_{jr}$ be the indicator that a patient is at level $r$ of factor $j$. Suppose we built
+$\mathbf{X}$ with an intercept and one indicator column for **every** level. Each patient is at
+exactly one level of each factor, so
+
+$$
+\sum_{r=1}^{k_j} I_{jr} = 1 \quad \text{for every patient.}
+$$
+
+The indicator columns of each factor add up to the intercept column, so $\mathbf{X}$ is rank
+deficient. Equivalently, adding a constant $c$ to $\mu$ and subtracting $c$ from every
+$\alpha_{jr}$ of one factor leaves every mean unchanged. Infinitely many coefficient vectors
+give the same fit, and $\mathbf{X}^\top\mathbf{X}$ cannot be inverted.
+
+To make the coefficients unique, we impose **one constraint per factor**, which leaves
+$34 - 3 = 31$ free parameters. The choice of constraint is the choice of parameterization:
+
+| Constraint | Name | $\alpha_{jr}$ means | Intercept means |
+|---|---|---|---|
+| $\alpha_{j1} = 0$ | Reference cell | Contrast with level 1 | Mean at the reference level of every factor |
+| $\sum_r \alpha_{jr} = 0$ | Unweighted deviation | Deviation from the unweighted average of the level means | Unweighted average across levels |
+| $\sum_r w_{jr}\,\alpha_{jr} = 0$ | **Deviation from the population mean** | Deviation from the population mean | The population mean of $Y$ |
+
+Here $w_{jr}$ is the population proportion of patients at level $r$ of factor $j$, with
+$\sum_r w_{jr} = 1$. We use the **deviation from the population mean** parameterization.
+
+#### From the constraint to the derived features
+
+The constraint for factor $j$ is
+
+$$
+\sum_{r=1}^{k_j} w_{jr}\,\alpha_{jr} = 0.
+$$
+
+We solve it for the first level, which becomes the base level:
+
+$$
+\alpha_{j1} = -\sum_{r=2}^{k_j} \frac{w_{jr}}{w_{j1}}\,\alpha_{jr}.
+$$
+
+Only $\alpha_{j2}, \dots, \alpha_{jk_j}$ are free; $\alpha_{j1}$ is determined by the others.
+Substituting this into the model shows what the design matrix must contain. The contribution of
+factor $j$ to a patient's mean is
+
+$$
+\sum_{r=1}^{k_j} \alpha_{jr} I_{jr}
+= \alpha_{j1} I_{j1} + \sum_{r=2}^{k_j} \alpha_{jr} I_{jr}
+= \sum_{r=2}^{k_j} \alpha_{jr}\left(I_{jr} - \frac{w_{jr}}{w_{j1}}\, I_{j1}\right).
+$$
+
+So each free coefficient $\alpha_{jr}$ multiplies a **derived feature**
+
+$$
+D_{jr} = I_{jr} - \frac{w_{jr}}{w_{j1}}\, I_{j1}, \qquad r = 2, \dots, k_j,
+$$
+
+which takes the value
+
+$$
+D_{jr} =
+\begin{cases}
+1 & \text{if the patient is at level } r, \\[2pt]
+-\dfrac{w_{jr}}{w_{j1}} & \text{if the patient is at level 1}, \\[6pt]
+0 & \text{otherwise.}
+\end{cases}
+$$
+
+Level 1 has no column of its own. Its indicator appears inside every derived feature, and its
+effect is recovered from the constraint. Collecting the derived features gives the
+$k_j \times (k_j - 1)$ **contrast matrix**, with one row per level and one column per free
+coefficient:
+
+$$
+\mathbf{C}_j =
+\begin{pmatrix}
+-\frac{w_{j2}}{w_{j1}} & -\frac{w_{j3}}{w_{j1}} & \cdots & -\frac{w_{jk_j}}{w_{j1}} \\
+1 & 0 & \cdots & 0 \\
+0 & 1 & \cdots & 0 \\
+\vdots & & \ddots & \vdots \\
+0 & 0 & \cdots & 1
+\end{pmatrix}.
+$$
+
+The full vector of all $k_j$ level effects is recovered from the free ones by
+$\boldsymbol\alpha_j^{\text{full}} = \mathbf{C}_j\, \boldsymbol\alpha_j$.
+
+In our simulation, each level is sampled uniformly, so $w_{jr} = 1/k_j$ and every ratio
+$w_{jr}/w_{j1} = 1$. The derived features simplify to $D_{jr} = I_{jr} - I_{j1}$, and the top
+row of $\mathbf{C}_j$ is all $-1$s. With uniform weights, this parameterization coincides with
+unweighted deviation coding with level 1 as the base.
+
+::: {.callout-note}
+### Contextual Note
+For graft type ($X_1$) in our simulation, $w_{1r} = 1/3$ for patellar tendon (level 1),
+hamstring (level 2), and quadriceps tendon (level 3), so
+
+$$
+\mathbf{C}_1 =
+\begin{pmatrix}
+-1 & -1 \\
+1 & 0 \\
+0 & 1
+\end{pmatrix}.
+$$
+
+A hamstring patient's row is $(1, 0)$, a quadriceps tendon patient's row is $(0, 1)$, and a
+patellar tendon patient's row is $(-1, -1)$.
+
+In a real registry, the graft proportions would not be equal. If, hypothetically, the ARROW
+cohort were 35% patellar tendon, 40% hamstring, and 25% quadriceps tendon, the patellar tendon
+row would become $(-0.40/0.35,\; -0.25/0.35) \approx (-1.143,\; -0.714)$. The patellar tendon
+effect is never estimated directly. It is whatever value makes the population-weighted effects
+sum to zero.
+:::
+
+#### Connecting back to $\boldsymbol\beta$
+
+The OLS notation still applies. The coefficient vector and design matrix are
+
+$$
+\boldsymbol\beta =
+\big(\mu,\;
+\underbrace{\alpha_{12}, \alpha_{13}}_{X_1},\;
+\underbrace{\alpha_{22}, \dots, \alpha_{2,10}}_{X_2},\;
+\underbrace{\alpha_{32}, \dots, \alpha_{3,20}}_{X_3}\big)^\top,
+$$
+
+$$
+\mathbf{X} = \big[\,\mathbf{1}_n \;\;
+D_{12} \;\; D_{13} \;\;
+D_{22} \;\; \cdots \;\; D_{2,10} \;\;
+D_{32} \;\; \cdots \;\; D_{3,20}\,\big],
+$$
+
+so $\boldsymbol\beta$ has $p + 1 = 31$ entries ($p = 2 + 9 + 19 = 30$) and $\mathbf{X}$ is
+$n \times 31$. In the OLS section, the "$j$-th predictor" refers to the $j$-th **column** of
+$\mathbf{X}$. From here on, $j$ indexes **factors**, and each factor contributes $k_j - 1$
+derived features.
+
+#### What the parameterization buys us
+
+**The derived features have mean zero in the population.** Since $\mathbb{E}[I_{jr}] = w_{jr}$,
+
+$$
+\mathbb{E}[D_{jr}] = w_{jr} - \frac{w_{jr}}{w_{j1}}\, w_{j1} = 0.
+$$
+
+Taking expectations of the model, every $\alpha$ term drops out, so
+
+$$
+\mathbb{E}[Y] = \mu.
+$$
+
+**The intercept is the population mean of $Y$.** In a sample, the level counts vary, so the
+derived features are only approximately centered and $\hat\mu$ is close to, but not exactly,
+$\bar Y$. The intercept is not penalized in any of our methods, so $\hat\mu$ estimates the same
+quantity under OLS, the lasso, the group lasso, and fusion.
+
+**The coefficients have direct interpretations.** $\mu$ is the population mean LSI, and
+$\alpha_{2r}$ is how far patients at Tegner level $r$ sit above or below that mean, holding
+graft type and site fixed. A difference between two levels, $\alpha_{jr} - \alpha_{js}$, equals
+the difference in their means under **every** parameterization; only the reference point
+changes.
+
+**The fit is unchanged.** Together with the intercept, the derived features span the same space
+as reference-coded indicators, so the OLS fitted values are identical. The parameterization
+matters only once a penalty is added. Then, because $\mu$ is not penalized, shrinking the free
+$\alpha_{jr}$ toward zero pulls every level mean toward the population mean.
+
+#### True values under this parameterization
+
+$X_1$ and $X_3$ have no effect, so $\alpha_{1r} = \alpha_{3r} = 0$ for every level under any
+parameterization. For $X_2$, with true level means $m_r$ and $w_{2r} = 1/10$,
+
+$$
+\mu = \sum_{r=1}^{10} w_{2r}\, m_r = \frac{1}{10}\big(0.5 + 2(1) + 3(1.75) + 4(2.75)\big) = 1.875,
+\qquad
+\alpha_{2r} = m_r - \mu.
+$$
+
+The true effects are $\alpha_{2r} = -1.375$ (level 1), $-0.875$ (levels 2–3), $-0.125$
+(levels 4–6), and $+0.875$ (levels 7–10). The weights are fixed population proportions, so
+these values are the same in every simulated dataset.
+
+#### Why deviation from the population mean
+
+1. **No factor has a substantive baseline.** Graft types, Tegner levels, and sites have no
+   natural reference level, so we shrink toward the population mean rather than toward an
+   arbitrary level.
+2. **The intercept is the population mean of $Y$,** an interpretable target that is the same for
+   every method and every $\lambda$.
+3. **It accounts for imbalance.** Real registry data are unbalanced, with few sedentary patients
+   and some sites much larger than others. The weights $w_{jr}$ make the deviations relative to
+   the population of patients rather than treating every level equally. In practice they would
+   be estimated from the cohort. In our simulation they are known and uniform.
+4. **The penalized effects are as small as possible.** The weighted sum of squares
+   $\sum_r w_{jr}(m_r - c)^2$ is minimized at $c = \mu$, so centering at the population mean
+   gives the group lasso's $\ell_2$ penalty the smallest effect vector to shrink.
+
+**Caveats.** The base level's effect, $\alpha_{j1}$, is never penalized directly, so even this
+parameterization does not treat all levels symmetrically under the lasso. In any one sample,
+the derived features are only approximately centered, so $\hat\mu \neq \bar Y$ exactly. Each
+$\alpha_{jr}$ is identifiable only if level $r$ appears in the sample, which our rule of
+redrawing any dataset with an empty level guarantees.
+
+#### Implementation
+
+```{r}
+#| code-fold: true
+#| label: deviation-contrasts
+
+# Deviation-from-the-population-mean contrast matrix for factor x
+# w: population proportions of the levels (uniform in our simulation)
+# omitted: base level whose effect is implied by the constraint (level 1)
+dev_contrasts <- function(x, w = rep(1 / nlevels(x), nlevels(x)), omitted = 1) {
+    k <- nlevels(x)
+    C <- diag(k)[, -omitted, drop = FALSE]
+    C[omitted, ] <- -w[-omitted] / w[omitted]
+    dimnames(C) <- list(levels(x), levels(x)[-omitted])
+    C
+}
+
+# The weights are population proportions, so the same contrasts apply to
+# training data, test data, and every simulated dataset
+dev_list <- list(
+    X_1 = dev_contrasts(sample_data$X_1),
+    X_2 = dev_contrasts(sample_data$X_2),
+    X_3 = dev_contrasts(sample_data$X_3)
+)
+
+X_dev <- model.matrix(~ X_1 + X_2 + X_3, data = sample_data, contrasts.arg = dev_list)
+
+dim(X_dev)                       # 200 x 31
+dev_list$X_1                     # top row: -1 -1
+round(colMeans(X_dev[, -1]), 2)  # near 0, but not exactly 0, in a sample
+```
+
+For any method whose output uses a different parameterization, such as the fusion fit, we
+convert its full vector of level effects $\boldsymbol\ell_j$ to deviations from the population
+mean with $\alpha_{jr} = \ell_{jr} - \sum_s w_{js}\,\ell_{js}$. Because selection and fusion
+are judged from differences between level effects, this conversion does not change any metric.
