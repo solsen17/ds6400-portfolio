@@ -1,0 +1,322 @@
+---
+title: "Performance Metrics and Their Justification"
+date: 2026-12-04
+execute:
+  eval: false
+---
+
+::: {.callout-note}
+## Working notes for Simulation 1
+This page defines every metric used to compare the lasso, the group lasso, and the fusion method, gives its formula, explains what it means, and justifies why it answers its question. Pilot numbers shown here are illustrations only; they were not used to choose any metric.
+:::
+
+## The three questions
+
+The assignment asks us to keep three kinds of performance separate:
+
+1. **Prediction:** how well does the fitted model predict new observations?
+2. **Variable selection:** can a method identify which categorical predictors matter? ($X_2$ in; $X_1$ and $X_3$ out.)
+3. **Category structure (fusion):** can a method identify which categories have identical effects? (The four true groups of $X_2$.)
+
+These can disagree. In a lasso pilot, $X_2$ was always selected and the test MSE was reasonable, but the method found about 7.6 groups instead of 4, with a fusion sensitivity of 0.29. A method can predict well while giving the wrong answer to both key questions, so each question gets its own measure rather than relying on MSE.
+
+## Notation
+
+- $b = 1, \dots, B$ indexes the simulated datasets ($B = 500$).
+- Factor $j \in \{1, 2, 3\}$ has $k_j$ levels ($k_1 = 3$, $k_2 = 10$, $k_3 = 20$).
+- $x_{ij} \in \{1, \dots, k_j\}$ is the **level** of factor $j$ for patient $i$. It is a category label used as an index, not a number to multiply.
+- $\hat\mu^{(b)}$ is the estimated intercept in dataset $b$, and $\hat\alpha^{(b)}_{jr}$ is the estimated **full** effect of level $r$ of factor $j$. This includes level 1, which has no column of its own and is recovered from the constraint $\sum_r \hat w_{jr}\hat\alpha_{jr} = 0$:
+$$
+\hat\alpha_{j1} = \sum_{r=2}^{k_j}\left(-\frac{\hat w_{jr}}{\hat w_{j1}}\right)\hat\alpha_{jr}.
+$$
+- $g_{jr}$ is the true group of level $r$ of factor $j$. For $X_2$, $g_2 = (1, 2, 2, 3, 3, 3, 4, 4, 4, 4)$; for $X_1$ and $X_3$, every level is in group 1.
+- $\tau$ is the numerical tolerance used to decide whether a value is zero or two values are equal (see @sec-tolerance).
+- $\mathcal P_j = \{(r, s) : 1 \le r < s \le k_j\}$ is the set of pairs of levels of factor $j$. It has $\binom{k_j}{2}$ elements: 3, 45, and 190.
+- $\mathbb 1\{\cdot\}$ is the indicator function: 1 if the statement inside is true, 0 otherwise.
+
+## Prediction: test MSE
+
+$$
+\text{MSE}^{(b)} = \frac{1}{n_{\text{test}}}\sum_{i=1}^{n_{\text{test}}}\left(y_i - \hat y_i^{(b)}\right)^2,
+\qquad n_{\text{test}} = 1000.
+$$
+
+### The prediction $\hat y_i^{(b)}$
+
+$$
+\hat y_i^{(b)} = \hat\mu^{(b)} + \sum_{j=1}^{3}\hat\alpha^{(b)}_{j,\,x_{ij}},
+$$
+
+where $x_{ij} \in \{1, \dots, k_j\}$ denotes the level of factor $j$ for patient $i$. The subscript $x_{ij}$ picks out the effect of whichever level patient $i$ is at. Written with indicators, the multiplication is visible:
+
+$$
+\hat\alpha^{(b)}_{j,\,x_{ij}} = \sum_{r=1}^{k_j}\hat\alpha^{(b)}_{jr}\, I(x_{ij} = r)
+\qquad\Longrightarrow\qquad
+\hat y_i^{(b)} = \hat\mu^{(b)} + \sum_{j=1}^{3}\sum_{r=1}^{k_j}\hat\alpha^{(b)}_{jr}\, I(x_{ij} = r).
+$$
+
+Exactly one indicator is 1 for each factor, so each inner sum keeps the one effect that matches the patient's level.
+
+`predict()` computes the same number as $\hat{\mathbf y} = \mathbf X_{\text{test}}\hat{\boldsymbol\beta}$, using the derived features:
+
+$$
+\hat y_i = \hat\mu + \sum_{j=1}^{3}\sum_{r=2}^{k_j}\hat\alpha_{jr}\,D_{jr}(x_{ij}),
+\qquad
+D_{jr}(x_{ij}) =
+\begin{cases}
+1 & x_{ij} = r, \\
+-\hat w_{jr}/\hat w_{j1} & x_{ij} = 1, \\
+0 & \text{otherwise.}
+\end{cases}
+$$
+
+For a patient at level 1, the derived-feature sum is $\sum_{r\ge2}(-\hat w_{jr}/\hat w_{j1})\hat\alpha_{jr} = \hat\alpha_{j1}$, which is the constraint again. The test data are always coded with the **training** contrasts.
+
+**Worked examples** (seed-17 lasso fit, $\hat\mu = 1.903$):
+
+- $X_1 = 2$, $X_2 = 10$, $X_3 = 16$: $\hat y = 1.903 + 0 + 0.524 - 0.098 = 2.329$.
+- $X_1 = 3$, $X_2 = 1$, $X_3 = 1$: $\hat y = 1.903 + 0 - 1.371 + 0.176 = 0.708$. Both level-1 effects come from the constraint.
+
+**Meaning:** the average squared error when predicting new patients, using the same fixed test set for every dataset and method.
+
+**Justification:** it directly measures predictive performance. Because $\epsilon \sim N(0, 1)$, the lowest possible expected value is $\sigma^2 = 1$, so $\text{MSE} - 1$ is the error caused by estimation. It depends only on predictions, so it is the same under any parameterization. Using one shared test set means differences across datasets and methods come from the fits, not the test data.
+
+**Figure:** boxplot of the $B$ MSE values per method, with a dashed reference line at 1.
+
+## Variable selection
+
+### Selection indicator
+
+$$
+S_j^{(b)} = \mathbb 1\!\left\{\max_{r}\left|\hat\alpha^{(b)}_{jr}\right| > \tau\right\}
+$$
+
+Read from the inside out:
+
+1. $\hat\alpha^{(b)}_{jr}$: the estimated effect of level $r$.
+2. $\left|\hat\alpha^{(b)}_{jr}\right|$: its distance from 0. Effects can be negative ($X_2$ level 1 is $-1.371$), and a large negative effect matters as much as a large positive one.
+3. $\max_r$: the largest of those distances across all levels of the factor.
+4. $> \tau$: is that largest value bigger than the tolerance, i.e. not essentially 0?
+5. $\mathbb 1\{\cdot\}$: 1 if yes (selected), 0 if no (not selected).
+
+If the *largest* absolute effect is essentially 0, every effect is essentially 0 and the factor is out. Otherwise at least one level is nonzero and the factor is in. In words: **the factor is selected if its largest absolute level effect exceeds $\tau$, i.e. if any level effect is nonzero.** Equivalent forms:
+
+$$
+S_j^{(b)} = \mathbb 1\!\left\{\text{at least one } \left|\hat\alpha^{(b)}_{jr}\right| > \tau\right\}
+= \mathbb 1\!\left\{\sum_{r=1}^{k_j}\mathbb 1\!\left\{\left|\hat\alpha^{(b)}_{jr}\right| > \tau\right\} \ge 1\right\}.
+$$
+
+In code: `any(abs(a) > tol)`, which is the same as `max(abs(a)) > tol`.
+
+**Worked example** (seed 17):
+
+| Factor | $\lvert\hat\alpha_{jr}\rvert$ across levels | $\max_r$ | $S_j$ |
+|---|---|---|---|
+| $X_1$ | $0, 0, 0$ | $0$ | 0 (not selected) |
+| $X_2$ | $1.371, 0, 0, 0, 0, 0, 0.319, 0.142, 0.369, 0.524$ | $1.371$ | 1 (selected) |
+| $X_3$ | $0.176, 0, \dots, 0, 0.098, 0, \dots, 0$ | $0.176$ | 1 (selected) |
+
+For $X_3$, the largest effect is level 1's $0.176$, which came from the constraint. This is why selection uses the full effect vector, including level 1.
+
+### Selection probability
+
+$$
+\hat P(\text{select } X_j) = \frac{1}{B}\sum_{b=1}^{B} S_j^{(b)}
+$$
+
+Each $S_j^{(b)}$ is 0 or 1, so the sum counts the datasets in which factor $j$ was selected, and dividing by $B$ gives a proportion. For $X_2$, this is the **true-positive rate** (should be near 1). For $X_1$ and $X_3$, it is the **false-positive rate** (should be near 0).
+
+### Exact selection
+
+$$
+E^{(b)} = S_2^{(b)}\left(1 - S_1^{(b)}\right)\left(1 - S_3^{(b)}\right),
+\qquad
+\hat P(\text{exact selection}) = \frac{1}{B}\sum_{b=1}^{B} E^{(b)}.
+$$
+
+$1 - S$ is 1 when a factor was **not** selected. A product of 0/1 values is 1 only if every term is 1, so $E^{(b)} = 1$ only when $X_2$ is in **and** $X_1$ is out **and** $X_3$ is out.
+
+| Dataset | $S_1$ | $S_2$ | $S_3$ | $E$ |
+|---|---|---|---|---|
+| Seed 17 | 0 | 1 | 1 | $1 \cdot 1 \cdot 0 = 0$ |
+| Pilot replicate 1 | 0 | 1 | 0 | $1 \cdot 1 \cdot 1 = 1$ |
+
+### Justification
+
+A factor is either in the model or out of it, and the truth is also in or out, so a proportion over datasets is the natural measure. A factor counts as selected if *any* level effect is nonzero, because then it affects predictions. Reporting each factor separately keeps two different errors apart: missing $X_2$ versus including a noise factor. It also shows the effect of the number of levels. Because the lasso decides level by level, $X_3$ (19 free coefficients) has many more chances for a false positive than $X_1$ (2 free coefficients). The group lasso, which keeps or drops whole factors, and the fusion method, which drops a factor when all its levels fuse, avoid this.
+
+**Figure:** dot plot of $\hat P(\text{select } X_j)$ with factors on the x-axis, one color per method, and binomial confidence intervals. Exact selection rates go in a table.
+
+## Category structure
+
+The true structure is a **partition** of levels into groups, not a set of coefficient values. It is scored by comparing which pairs of levels are grouped together.
+
+### Number of groups
+
+$$
+G_j^{(b)} = \left|\left\{\hat\alpha^{(b)}_{j1}, \dots, \hat\alpha^{(b)}_{jk_j}\right\}\right|
+\quad\text{(number of distinct values, within } \tau\text{)}
+$$
+
+The truth is $G_1 = 1$, $G_2 = 4$, $G_3 = 1$.
+
+**Meaning:** how many distinct effect levels the method found. It shows at a glance whether a method merges too little ($G > 4$) or too much ($G < 4$), but not *which* levels were merged.
+
+**Figure:** histogram of $G_2^{(b)}$ per method with a reference line at 4.
+
+### Pair indicators
+
+For each pair $(r, s) \in \mathcal P_j$:
+
+$$
+\hat F^{(b)}_{rs} = \mathbb 1\!\left\{\left|\hat\alpha^{(b)}_{jr} - \hat\alpha^{(b)}_{js}\right| < \tau\right\}
+\quad\text{(estimated fused)},
+\qquad
+F_{rs} = \mathbb 1\{g_{jr} = g_{js}\}
+\quad\text{(truly fused)}.
+$$
+
+For $X_2$, 10 of the 45 pairs are truly fused: (2,3), (4,5), (4,6), (5,6), and the six pairs within {7, 8, 9, 10}.
+
+### Counts
+
+$$
+\text{TP}_j^{(b)} = \sum_{(r,s) \in \mathcal P_j}\hat F^{(b)}_{rs}F_{rs},
+\qquad
+\text{FP}_j^{(b)} = \sum_{(r,s) \in \mathcal P_j}\hat F^{(b)}_{rs}\left(1 - F_{rs}\right),
+\qquad
+\text{FN}_j^{(b)} = \sum_{(r,s) \in \mathcal P_j}\left(1 - \hat F^{(b)}_{rs}\right)F_{rs}
+$$
+
+| Count | Code name | Estimated fused? | Truly fused? |
+|---|---|---|---|
+| $\text{TP}$ | `correct_fusions` | yes | yes |
+| $\text{FP}$ | `false_fusions` | yes | no |
+| $\text{FN}$ | `missed_fusions` | no | yes |
+
+**Worked example** (seed 17, $X_2$): the lasso fused {2, 3, 4, 5, 6} into one group, which contains 10 pairs. Four are truly fused, (2,3), (4,5), (4,6), (5,6), so $\text{TP} = 4$ and $\text{FP} = 6$. It left the six pairs within {7, 8, 9, 10} unfused, so $\text{FN} = 6$.
+
+### Fusion sensitivity
+
+$$
+\text{Sens}_j^{(b)} = \frac{\text{TP}_j^{(b)}}{\sum_{\mathcal P_j}F_{rs}}
+\qquad\text{(denominator 10 for } X_2\text{)}
+$$
+
+**Meaning:** the share of truly equal pairs that the method merged.
+
+### False-fusion rate
+
+$$
+\text{FFR}_j^{(b)} = \frac{\text{FP}_j^{(b)}}{\sum_{\mathcal P_j}\left(1 - F_{rs}\right)}
+\qquad\text{(denominator 35 for } X_2\text{)}
+$$
+
+**Meaning:** the share of truly different pairs that the method merged anyway.
+
+Both rates are averaged over datasets, for example $\overline{\text{Sens}}_2 = \frac{1}{B}\sum_b \text{Sens}_2^{(b)}$.
+
+### Exact partition recovery
+
+$$
+R^{(b)} = \mathbb 1\!\left\{\text{FP}_2^{(b)} = 0 \text{ and } \text{FN}_2^{(b)} = 0\right\},
+\qquad
+\hat P(\text{exact partition}) = \frac{1}{B}\sum_{b=1}^{B} R^{(b)}.
+$$
+
+**Meaning:** the estimated groups for $X_2$ match the truth exactly. This is the strictest measure and is likely near 0 for the lasso, so it is reported in a table rather than a figure.
+
+### Co-fusion probability
+
+For each pair of levels, the share of datasets in which the two levels were fused:
+
+$$
+\hat P_{rs} = \frac{1}{B}\sum_{b=1}^{B}\hat F^{(b)}_{rs}.
+$$
+
+This is the pair-by-pair breakdown of the two rates above. The mean of $\hat P_{rs}$ over truly fused pairs is $\overline{\text{Sens}}$, and the mean over truly separate pairs is $\overline{\text{FFR}}$. It shows **which** pairs a method gets right and wrong.
+
+**Pilot** (lasso, 100 replicates, $X_2$; bold cells are truly fused pairs):
+
+|  | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **1** | — | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **2** | | — | **0.10** | 0.26 | 0.26 | 0.26 | 0.06 | 0.01 | 0.02 | 0.03 |
+| **3** | | | — | 0.21 | 0.21 | 0.21 | 0.04 | 0.02 | 0.01 | 0.02 |
+| **4** | | | | — | **0.93** | **0.94** | 0.07 | 0.04 | 0.02 | 0.03 |
+| **5** | | | | | — | **0.96** | 0.07 | 0.04 | 0.02 | 0.03 |
+| **6** | | | | | | — | 0.07 | 0.04 | 0.02 | 0.03 |
+| **7** | | | | | | | — | **0.01** | **0.02** | **0.00** |
+| **8** | | | | | | | | — | **0.00** | **0.00** |
+| **9** | | | | | | | | | — | **0.00** |
+
+Mean over truly fused pairs: 0.30. Mean over truly separate pairs: 0.06.
+
+What it shows about the lasso:
+
+- **{4, 5, 6} are fused 93–96% of the time.** Their true effect, $-0.125$, is close to $\mu$, so the lasso shrinks them to 0, which means fused with the center.
+- **{7, 8, 9, 10} are almost never fused (0–2%),** even though they are truly equal. Their effects are far from the center, so they stay nonzero, and the lasso has no way to set two nonzero coefficients equal.
+- **Levels 2 and 3 are fused with each other only 10% of the time, but wrongly fused with 4–6 21–26% of the time.** When the lasso does shrink them, it pulls them all the way to the center, past their own group.
+
+The lasso fuses only by shrinking levels to the center. That links the parameterization (the center is the patient-weighted mean) to the fusion results. The fusion method should show the true block structure, and the group lasso should show zeros off the diagonal whenever it selects $X_2$.
+
+**Figure:** one 10 × 10 heatmap per method on a shared color scale, levels in natural order (already sorted by true group), with the true groups outlined as blocks. $X_3$'s 20 × 20 matrix can go in an appendix.
+
+### Justification
+
+The truth is a partition, so it is scored by comparing pairs of levels, the same comparison used to evaluate clustering. The two rates are the components of the Rand index,
+
+$$
+\text{Rand}_j^{(b)} = \frac{\text{TP}_j^{(b)} + \text{TN}_j^{(b)}}{\binom{k_j}{2}},
+$$
+
+but they are reported separately because they measure different mistakes:
+
+- **Under-fusion**, failing to merge equal levels, lowers sensitivity.
+- **Over-fusion**, merging different levels, raises the false-fusion rate.
+
+A method could score well on one simply by fusing everything or nothing; reporting both prevents that. All of these measures use only *differences* between level effects, so they do not depend on the parameterization.
+
+### Scope
+
+Structure is reported for $X_2$ only. For $X_1$ and $X_3$, the truth is a single group, so recovering the structure means fusing every level, which is the same as not selecting the factor (already covered by variable selection). Their false-fusion rate is undefined ($0/0$) because they have no truly different pairs.
+
+### Expected behavior by method
+
+- **Lasso:** fuses only through shared zeros (shrinkage to the center).
+- **Group lasso:** keeps or drops a factor as a whole, so whenever it selects $X_2$ it gives 10 groups and no fusions. This is a property of the method, and it shows why selection and structure are different questions.
+- **Fusion method:** penalizes differences between level effects directly, so it is the only method designed to recover the groups.
+
+## Numerical tolerance {#sec-tolerance}
+
+Zero checks and equality checks use $\tau$ rather than exact equality.
+
+- **Computers store most decimals approximately.** For example, `0.1 + 0.2 == 0.3` is `FALSE` in R. Values that are equal in any meaningful sense can fail an exact check when they come from different arithmetic.
+- **The lasso produces exact zeros**, so for the lasso alone exact equality would give the same answers.
+- **The fusion method will not produce exact ties.** Its estimates come from an iterative algorithm that stops once it is close enough, so two levels it intends to fuse can come out as 1.2500000003 and 1.2499999998. Exact equality would undercount its fusions and bias the comparison against the method designed to fuse.
+- **One rule for all methods.** Using the same $\tau$ everywhere means differences in fusion rates come from the methods, not the scoring rule.
+
+**Choosing $\tau$:** it must be much smaller than any real difference between levels (true group means are 0.25 to 2.25 apart) and much larger than numerical noise (around $10^{-15}$). $\tau = 10^{-8}$ is used for the lasso and group lasso, similar to the default tolerance of R's `all.equal()` (about $1.5 \times 10^{-8}$). For the fusion method, $\tau$ is set somewhat above the algorithm's convergence tolerance and reported. The rounding used to count distinct values in $G_j$ is matched to $\tau$ (for example `round(a, 8)` for $\tau = 10^{-8}$).
+
+## Monte Carlo precision
+
+For any proportion estimated from $B$ datasets:
+
+$$
+\text{SE}(\hat p) = \sqrt{\frac{\hat p\,(1 - \hat p)}{B}} \le \sqrt{\frac{0.25}{500}} \approx 0.022.
+$$
+
+**Justification for $B = 500$:** proportions are estimated to within about $\pm 0.044$ (95% interval), so differences between methods larger than about 5 percentage points are not simulation noise.
+
+## Summary
+
+| Question | Metric | Formula | Target | Figure or table |
+|---|---|---|---|---|
+| Prediction | Test MSE | $\frac{1}{n_{\text{test}}}\sum_i (y_i - \hat y_i)^2$ | 1 | Boxplot |
+| Selection | $P(\text{select } X_j)$ | $\frac1B\sum_b S_j^{(b)}$ | 1 for $X_2$; 0 for $X_1, X_3$ | Dot plot |
+| Selection | Exact selection | $\frac1B\sum_b E^{(b)}$ | 1 | Table |
+| Structure | Number of groups | $G_2^{(b)}$ | 4 | Histogram |
+| Structure | Fusion sensitivity | $\text{TP}_2 / 10$ | 1 | Scatter or dot plot |
+| Structure | False-fusion rate | $\text{FP}_2 / 35$ | 0 | Scatter or dot plot |
+| Structure | Exact partition | $\frac1B\sum_b R^{(b)}$ | 1 | Table |
+| Structure | Co-fusion probability | $\hat P_{rs} = \frac1B\sum_b \hat F^{(b)}_{rs}$ | 1 within groups; 0 between | Heatmap |

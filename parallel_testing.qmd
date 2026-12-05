@@ -1,0 +1,14 @@
+```{r}
+
+library(foreach)
+library(doParallel)
+library(doRNG)
+library(doFuture)
+library(future.apply)
+library(parallelly)
+library(matrixStats)
+
+n_workers <- unname(availableCores(omit = 1))
+c(workers = n_workers)
+
+```

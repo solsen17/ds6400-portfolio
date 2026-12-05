@@ -439,8 +439,7 @@ window.Quarto = {
   <li><a href="#parameterization-1" id="toc-parameterization-1" class="nav-link" data-scroll-target="#parameterization-1"><span class="header-section-number">17.5.2</span> Parameterization</a></li>
   <li><a href="#model-statement" id="toc-model-statement" class="nav-link" data-scroll-target="#model-statement"><span class="header-section-number">17.5.3</span> Model statement</a></li>
   <li><a href="#selecting-lambda" id="toc-selecting-lambda" class="nav-link" data-scroll-target="#selecting-lambda"><span class="header-section-number">17.5.4</span> Selecting <span class="math inline">\(\lambda\)</span></a></li>
-  <li><a href="#example-fit-with-glmnet" id="toc-example-fit-with-glmnet" class="nav-link" data-scroll-target="#example-fit-with-glmnet"><span class="header-section-number">17.5.5</span> Example fit with glmnet</a></li>
-  <li><a href="#comments-on-resulting-model" id="toc-comments-on-resulting-model" class="nav-link" data-scroll-target="#comments-on-resulting-model"><span class="header-section-number">17.5.6</span> Comments on resulting model</a></li>
+  <li><a href="#comments-on-resulting-model" id="toc-comments-on-resulting-model" class="nav-link" data-scroll-target="#comments-on-resulting-model"><span class="header-section-number">17.5.5</span> Comments on resulting model</a></li>
   </ul></li>
   <li><a href="#group-lasso" id="toc-group-lasso" class="nav-link" data-scroll-target="#group-lasso"><span class="header-section-number">17.6</span> Group Lasso</a>
   <ul class="collapse">
@@ -1201,240 +1200,15 @@ Note
 <section id="parameterization" class="level3" data-number="17.4.1">
 <h3 data-number="17.4.1" class="anchored" data-anchor-id="parameterization"><span class="header-section-number">17.4.1</span> Parameterization</h3>
 <p>As mentioned above, the parameterization decisions affect our <span class="math inline">\(\mathbf{X}\)</span> and <span class="math inline">\(\beta\)</span>. In the section above, the model is written in terms of generic numeric columns of <span class="math inline">\(\mathbf{X}\)</span>, but in this exploration our predictors are categorical. When we decide how to turn these predictors into columns of the design matrix <span class="math inline">\(X\)</span>, we are making a parameterization decision. It is important to note that decision does not change the predictions we will make, but it does change what each coefficient means, and when we add penalties with regularization, it changes what each penalty shrinks toward.</p>
-<p>For a longer description of the parameterization, one can view the supplemental materials. The important thing to note is that the default parameterization one typically finds in many software packages is reference cell coding. That defaults to the first level as the reference level, and it is the level to wich our regularization methods will shrink toward. An alternative is the weighted deviation ### Parameterization</p>
-<p>The linear model above is written for generic numeric columns of <span class="math inline">\(\mathbf{X}\)</span>. Our predictors are factors, so before fitting anything we must decide how each factor becomes columns of <span class="math inline">\(\mathbf{X}\)</span>. That decision is the <strong>parameterization</strong>. It does not change the OLS fitted values, but it changes what each coefficient means, and once we add a penalty, it changes what the penalty shrinks toward.</p>
-<section id="the-additive-model-and-why-it-needs-a-constraint" class="level4" data-number="17.4.1.1">
-<h4 data-number="17.4.1.1" class="anchored" data-anchor-id="the-additive-model-and-why-it-needs-a-constraint"><span class="header-section-number">17.4.1.1</span> The additive model and why it needs a constraint</h4>
-<p>For patient <span class="math inline">\(i\)</span> with levels <span class="math inline">\(X_{i1} = a\)</span>, <span class="math inline">\(X_{i2} = b\)</span>, and <span class="math inline">\(X_{i3} = c\)</span>, the additive model is</p>
-<p><span class="math display">\[
-\mathbb{E}[Y_i] = \mu + \alpha_{1a} + \alpha_{2b} + \alpha_{3c},
-\]</span></p>
-<p>where <span class="math inline">\(\alpha_{jr}\)</span> is the effect of level <span class="math inline">\(r\)</span> of factor <span class="math inline">\(j\)</span>, for <span class="math inline">\(r = 1, \dots, k_j\)</span>. Written this way, the model has <span class="math inline">\(1 + 3 + 10 + 20 = 34\)</span> parameters.</p>
-<p>Let <span class="math inline">\(I_{jr}\)</span> be the indicator that a patient is at level <span class="math inline">\(r\)</span> of factor <span class="math inline">\(j\)</span>. Suppose we built <span class="math inline">\(\mathbf{X}\)</span> with an intercept and one indicator column for <strong>every</strong> level. Each patient is at exactly one level of each factor, so</p>
-<p><span class="math display">\[
-\sum_{r=1}^{k_j} I_{jr} = 1 \quad \text{for every patient.}
-\]</span></p>
-<p>The indicator columns of each factor add up to the intercept column, so <span class="math inline">\(\mathbf{X}\)</span> is rank deficient. Equivalently, adding a constant <span class="math inline">\(c\)</span> to <span class="math inline">\(\mu\)</span> and subtracting <span class="math inline">\(c\)</span> from every <span class="math inline">\(\alpha_{jr}\)</span> of one factor leaves every mean unchanged. Infinitely many coefficient vectors give the same fit, and <span class="math inline">\(\mathbf{X}^\top\mathbf{X}\)</span> cannot be inverted.</p>
-<p>To make the coefficients unique, we impose <strong>one constraint per factor</strong>, which leaves <span class="math inline">\(34 - 3 = 31\)</span> free parameters. The choice of constraint is the choice of parameterization:</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Constraint</th>
-<th>Name</th>
-<th><span class="math inline">\(\alpha_{jr}\)</span> means</th>
-<th>Intercept means</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><span class="math inline">\(\alpha_{j1} = 0\)</span></td>
-<td>Reference cell</td>
-<td>Contrast with level 1</td>
-<td>Mean at the reference level of every factor</td>
-</tr>
-<tr class="even">
-<td><span class="math inline">\(\sum_r \alpha_{jr} = 0\)</span></td>
-<td>Unweighted deviation</td>
-<td>Deviation from the unweighted average of the level means</td>
-<td>Unweighted average across levels</td>
-</tr>
-<tr class="odd">
-<td><span class="math inline">\(\sum_r w_{jr}\,\alpha_{jr} = 0\)</span></td>
-<td><strong>Deviation from the population mean</strong></td>
-<td>Deviation from the population mean</td>
-<td>The population mean of <span class="math inline">\(Y\)</span></td>
-</tr>
-</tbody>
-</table>
-<p>Here <span class="math inline">\(w_{jr}\)</span> is the population proportion of patients at level <span class="math inline">\(r\)</span> of factor <span class="math inline">\(j\)</span>, with <span class="math inline">\(\sum_r w_{jr} = 1\)</span>. We use the <strong>deviation from the population mean</strong> parameterization.</p>
-</section>
-<section id="from-the-constraint-to-the-derived-features" class="level4" data-number="17.4.1.2">
-<h4 data-number="17.4.1.2" class="anchored" data-anchor-id="from-the-constraint-to-the-derived-features"><span class="header-section-number">17.4.1.2</span> From the constraint to the derived features</h4>
-<p>The constraint for factor <span class="math inline">\(j\)</span> is</p>
-<p><span class="math display">\[
-\sum_{r=1}^{k_j} w_{jr}\,\alpha_{jr} = 0.
-\]</span></p>
-<p>We solve it for the first level, which becomes the base level:</p>
-<p><span class="math display">\[
-\alpha_{j1} = -\sum_{r=2}^{k_j} \frac{w_{jr}}{w_{j1}}\,\alpha_{jr}.
-\]</span></p>
-<p>Only <span class="math inline">\(\alpha_{j2}, \dots, \alpha_{jk_j}\)</span> are free; <span class="math inline">\(\alpha_{j1}\)</span> is determined by the others. Substituting this into the model shows what the design matrix must contain. The contribution of factor <span class="math inline">\(j\)</span> to a patient’s mean is</p>
-<p><span class="math display">\[
-\sum_{r=1}^{k_j} \alpha_{jr} I_{jr}
-= \alpha_{j1} I_{j1} + \sum_{r=2}^{k_j} \alpha_{jr} I_{jr}
-= \sum_{r=2}^{k_j} \alpha_{jr}\left(I_{jr} - \frac{w_{jr}}{w_{j1}}\, I_{j1}\right).
-\]</span></p>
-<p>So each free coefficient <span class="math inline">\(\alpha_{jr}\)</span> multiplies a <strong>derived feature</strong></p>
-<p><span class="math display">\[
-D_{jr} = I_{jr} - \frac{w_{jr}}{w_{j1}}\, I_{j1}, \qquad r = 2, \dots, k_j,
-\]</span></p>
-<p>which takes the value</p>
-<p><span class="math display">\[
-D_{jr} =
-\begin{cases}
-1 &amp; \text{if the patient is at level } r, \\[2pt]
--\dfrac{w_{jr}}{w_{j1}} &amp; \text{if the patient is at level 1}, \\[6pt]
-0 &amp; \text{otherwise.}
-\end{cases}
-\]</span></p>
-<p>Level 1 has no column of its own. Its indicator appears inside every derived feature, and its effect is recovered from the constraint. Collecting the derived features gives the <span class="math inline">\(k_j \times (k_j - 1)\)</span> <strong>contrast matrix</strong>, with one row per level and one column per free coefficient:</p>
-<p><span class="math display">\[
-\mathbf{C}_j =
-\begin{pmatrix}
--\frac{w_{j2}}{w_{j1}} &amp; -\frac{w_{j3}}{w_{j1}} &amp; \cdots &amp; -\frac{w_{jk_j}}{w_{j1}} \\
-1 &amp; 0 &amp; \cdots &amp; 0 \\
-0 &amp; 1 &amp; \cdots &amp; 0 \\
-\vdots &amp; &amp; \ddots &amp; \vdots \\
-0 &amp; 0 &amp; \cdots &amp; 1
-\end{pmatrix}.
-\]</span></p>
-<p>The full vector of all <span class="math inline">\(k_j\)</span> level effects is recovered from the free ones by <span class="math inline">\(\boldsymbol\alpha_j^{\text{full}} = \mathbf{C}_j\, \boldsymbol\alpha_j\)</span>.</p>
-<p>In our simulation, each level is sampled uniformly, so <span class="math inline">\(w_{jr} = 1/k_j\)</span> and every ratio <span class="math inline">\(w_{jr}/w_{j1} = 1\)</span>. The derived features simplify to <span class="math inline">\(D_{jr} = I_{jr} - I_{j1}\)</span>, and the top row of <span class="math inline">\(\mathbf{C}_j\)</span> is all <span class="math inline">\(-1\)</span>s. With uniform weights, this parameterization coincides with unweighted deviation coding with level 1 as the base.</p>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Contextual Note
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>For graft type (<span class="math inline">\(X_1\)</span>) in our simulation, <span class="math inline">\(w_{1r} = 1/3\)</span> for patellar tendon (level 1), hamstring (level 2), and quadriceps tendon (level 3), so</p>
-<p><span class="math display">\[
-\mathbf{C}_1 =
-\begin{pmatrix}
--1 &amp; -1 \\
-1 &amp; 0 \\
-0 &amp; 1
-\end{pmatrix}.
-\]</span></p>
-<p>A hamstring patient’s row is <span class="math inline">\((1, 0)\)</span>, a quadriceps tendon patient’s row is <span class="math inline">\((0, 1)\)</span>, and a patellar tendon patient’s row is <span class="math inline">\((-1, -1)\)</span>.</p>
-<p>In a real registry, the graft proportions would not be equal. If, hypothetically, the ARROW cohort were 35% patellar tendon, 40% hamstring, and 25% quadriceps tendon, the patellar tendon row would become <span class="math inline">\((-0.40/0.35,\; -0.25/0.35) \approx (-1.143,\; -0.714)\)</span>. The patellar tendon effect is never estimated directly. It is whatever value makes the population-weighted effects sum to zero.</p>
-</div>
-</div>
-</section>
-<section id="connecting-back-to-boldsymbolbeta" class="level4" data-number="17.4.1.3">
-<h4 data-number="17.4.1.3" class="anchored" data-anchor-id="connecting-back-to-boldsymbolbeta"><span class="header-section-number">17.4.1.3</span> Connecting back to <span class="math inline">\(\boldsymbol\beta\)</span></h4>
-<p>The OLS notation still applies. The coefficient vector and design matrix are</p>
-<p><span class="math display">\[
-\boldsymbol\beta =
-\big(\mu,\;
-\underbrace{\alpha_{12}, \alpha_{13}}_{X_1},\;
-\underbrace{\alpha_{22}, \dots, \alpha_{2,10}}_{X_2},\;
-\underbrace{\alpha_{32}, \dots, \alpha_{3,20}}_{X_3}\big)^\top,
-\]</span></p>
-<p><span class="math display">\[
-\mathbf{X} = \big[\,\mathbf{1}_n \;\;
-D_{12} \;\; D_{13} \;\;
-D_{22} \;\; \cdots \;\; D_{2,10} \;\;
-D_{32} \;\; \cdots \;\; D_{3,20}\,\big],
-\]</span></p>
-<p>so <span class="math inline">\(\boldsymbol\beta\)</span> has <span class="math inline">\(p + 1 = 31\)</span> entries (<span class="math inline">\(p = 2 + 9 + 19 = 30\)</span>) and <span class="math inline">\(\mathbf{X}\)</span> is <span class="math inline">\(n \times 31\)</span>. In the OLS section, the “<span class="math inline">\(j\)</span>-th predictor” refers to the <span class="math inline">\(j\)</span>-th <strong>column</strong> of <span class="math inline">\(\mathbf{X}\)</span>. From here on, <span class="math inline">\(j\)</span> indexes <strong>factors</strong>, and each factor contributes <span class="math inline">\(k_j - 1\)</span> derived features.</p>
-</section>
-<section id="what-the-parameterization-buys-us" class="level4" data-number="17.4.1.4">
-<h4 data-number="17.4.1.4" class="anchored" data-anchor-id="what-the-parameterization-buys-us"><span class="header-section-number">17.4.1.4</span> What the parameterization buys us</h4>
-<p><strong>The derived features have mean zero in the population.</strong> Since <span class="math inline">\(\mathbb{E}[I_{jr}] = w_{jr}\)</span>,</p>
-<p><span class="math display">\[
-\mathbb{E}[D_{jr}] = w_{jr} - \frac{w_{jr}}{w_{j1}}\, w_{j1} = 0.
-\]</span></p>
-<p>Taking expectations of the model, every <span class="math inline">\(\alpha\)</span> term drops out, so</p>
-<p><span class="math display">\[
-\mathbb{E}[Y] = \mu.
-\]</span></p>
-<p><strong>The intercept is the population mean of <span class="math inline">\(Y\)</span>.</strong> In a sample, the level counts vary, so the derived features are only approximately centered and <span class="math inline">\(\hat\mu\)</span> is close to, but not exactly, <span class="math inline">\(\bar Y\)</span>. The intercept is not penalized in any of our methods, so <span class="math inline">\(\hat\mu\)</span> estimates the same quantity under OLS, the lasso, the group lasso, and fusion.</p>
-<p><strong>The coefficients have direct interpretations.</strong> <span class="math inline">\(\mu\)</span> is the population mean LSI, and <span class="math inline">\(\alpha_{2r}\)</span> is how far patients at Tegner level <span class="math inline">\(r\)</span> sit above or below that mean, holding graft type and site fixed. A difference between two levels, <span class="math inline">\(\alpha_{jr} - \alpha_{js}\)</span>, equals the difference in their means under <strong>every</strong> parameterization; only the reference point changes.</p>
-<p><strong>The fit is unchanged.</strong> Together with the intercept, the derived features span the same space as reference-coded indicators, so the OLS fitted values are identical. The parameterization matters only once a penalty is added. Then, because <span class="math inline">\(\mu\)</span> is not penalized, shrinking the free <span class="math inline">\(\alpha_{jr}\)</span> toward zero pulls every level mean toward the population mean.</p>
-</section>
-<section id="true-values-under-this-parameterization" class="level4" data-number="17.4.1.5">
-<h4 data-number="17.4.1.5" class="anchored" data-anchor-id="true-values-under-this-parameterization"><span class="header-section-number">17.4.1.5</span> True values under this parameterization</h4>
-<p><span class="math inline">\(X_1\)</span> and <span class="math inline">\(X_3\)</span> have no effect, so <span class="math inline">\(\alpha_{1r} = \alpha_{3r} = 0\)</span> for every level under any parameterization. For <span class="math inline">\(X_2\)</span>, with true level means <span class="math inline">\(m_r\)</span> and <span class="math inline">\(w_{2r} = 1/10\)</span>,</p>
-<p><span class="math display">\[
-\mu = \sum_{r=1}^{10} w_{2r}\, m_r = \frac{1}{10}\big(0.5 + 2(1) + 3(1.75) + 4(2.75)\big) = 1.875,
-\qquad
-\alpha_{2r} = m_r - \mu.
-\]</span></p>
-<p>The true effects are <span class="math inline">\(\alpha_{2r} = -1.375\)</span> (level 1), <span class="math inline">\(-0.875\)</span> (levels 2–3), <span class="math inline">\(-0.125\)</span> (levels 4–6), and <span class="math inline">\(+0.875\)</span> (levels 7–10). The weights are fixed population proportions, so these values are the same in every simulated dataset.</p>
-</section>
-<section id="why-deviation-from-the-population-mean" class="level4" data-number="17.4.1.6">
-<h4 data-number="17.4.1.6" class="anchored" data-anchor-id="why-deviation-from-the-population-mean"><span class="header-section-number">17.4.1.6</span> Why deviation from the population mean</h4>
-<ol type="1">
-<li><strong>No factor has a substantive baseline.</strong> Graft types, Tegner levels, and sites have no natural reference level, so we shrink toward the population mean rather than toward an arbitrary level.</li>
-<li><strong>The intercept is the population mean of <span class="math inline">\(Y\)</span>,</strong> an interpretable target that is the same for every method and every <span class="math inline">\(\lambda\)</span>.</li>
-<li><strong>It accounts for imbalance.</strong> Real registry data are unbalanced, with few sedentary patients and some sites much larger than others. The weights <span class="math inline">\(w_{jr}\)</span> make the deviations relative to the population of patients rather than treating every level equally. In practice they would be estimated from the cohort. In our simulation they are known and uniform.</li>
-<li><strong>The penalized effects are as small as possible.</strong> The weighted sum of squares <span class="math inline">\(\sum_r w_{jr}(m_r - c)^2\)</span> is minimized at <span class="math inline">\(c = \mu\)</span>, so centering at the population mean gives the group lasso’s <span class="math inline">\(\ell_2\)</span> penalty the smallest effect vector to shrink.</li>
-</ol>
-<p><strong>Caveats.</strong> The base level’s effect, <span class="math inline">\(\alpha_{j1}\)</span>, is never penalized directly, so even this parameterization does not treat all levels symmetrically under the lasso. In any one sample, the derived features are only approximately centered, so <span class="math inline">\(\hat\mu \neq \bar Y\)</span> exactly. Each <span class="math inline">\(\alpha_{jr}\)</span> is identifiable only if level <span class="math inline">\(r\)</span> appears in the sample, which our rule of redrawing any dataset with an empty level guarantees.</p>
-</section>
-<section id="implementation" class="level4" data-number="17.4.1.7">
-<h4 data-number="17.4.1.7" class="anchored" data-anchor-id="implementation"><span class="header-section-number">17.4.1.7</span> Implementation</h4>
-<div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Deviation-from-the-population-mean contrast matrix for factor x</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># w: population proportions of the levels (uniform in our simulation)</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># omitted: base level whose effect is implied by the constraint (level 1)</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>dev_contrasts <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">w =</span> <span class="fu">rep</span>(<span class="dv">1</span> <span class="sc">/</span> <span class="fu">nlevels</span>(x), <span class="fu">nlevels</span>(x)), <span class="at">omitted =</span> <span class="dv">1</span>) {</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    k <span class="ot">&lt;-</span> <span class="fu">nlevels</span>(x)</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    C <span class="ot">&lt;-</span> <span class="fu">diag</span>(k)[, <span class="sc">-</span>omitted, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    C[omitted, ] <span class="ot">&lt;-</span> <span class="sc">-</span>w[<span class="sc">-</span>omitted] <span class="sc">/</span> w[omitted]</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">dimnames</span>(C) <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">levels</span>(x), <span class="fu">levels</span>(x)[<span class="sc">-</span>omitted])</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    C</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="co"># The weights are population proportions, so the same contrasts apply to</span></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="co"># training data, test data, and every simulated dataset</span></span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>dev_list <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">X_1 =</span> <span class="fu">dev_contrasts</span>(sample_data<span class="sc">$</span>X_1),</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">X_2 =</span> <span class="fu">dev_contrasts</span>(sample_data<span class="sc">$</span>X_2),</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">X_3 =</span> <span class="fu">dev_contrasts</span>(sample_data<span class="sc">$</span>X_3)</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>X_dev <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3, <span class="at">data =</span> sample_data, <span class="at">contrasts.arg =</span> dev_list)</span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(X_dev)                       <span class="co"># 200 x 31</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 200  31</code></pre>
-</div>
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>dev_list<span class="sc">$</span>X_1                     <span class="co"># top row: -1 -1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output cell-output-stdout">
-<pre><code>   2  3
-1 -1 -1
-2  1  0
-3  0  1</code></pre>
-</div>
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">colMeans</span>(X_dev[, <span class="sc">-</span><span class="dv">1</span>]), <span class="dv">2</span>)  <span class="co"># near 0, but not exactly 0, in a sample</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output cell-output-stdout">
-<pre><code> X_12  X_13  X_22  X_23  X_24  X_25  X_26  X_27  X_28  X_29 X_210  X_32  X_33 
- 0.01 -0.02 -0.04 -0.01 -0.01 -0.06  0.00 -0.03 -0.04  0.00  0.04  0.04  0.02 
- X_34  X_35  X_36  X_37  X_38  X_39 X_310 X_311 X_312 X_313 X_314 X_315 X_316 
- 0.01  0.04  0.01 -0.01  0.02  0.04  0.02  0.03  0.06  0.04  0.04  0.03  0.02 
-X_317 X_318 X_319 X_320 
- 0.03  0.03  0.02  0.03 </code></pre>
-</div>
-</div>
-<p>For any method whose output uses a different parameterization, such as the fusion fit, we convert its full vector of level effects <span class="math inline">\(\boldsymbol\ell_j\)</span> to deviations from the population mean with <span class="math inline">\(\alpha_{jr} = \ell_{jr} - \sum_s w_{js}\,\ell_{js}\)</span>. Because selection and fusion are judged from differences between level effects, this conversion does not change any metric.</p>
-</section>
+<p>For a longer description of the parameterization, one can view the supplemental materials. The important thing to note is that the default parameterization one typically finds in many software packages is reference cell coding. That defaults to the first level as the reference level, and it is the level to wich our regularization methods will shrink toward. An alternative is the deviation from the population mean parameterization.</p>
+<p>We will use this parameterization particularly for the Lasso and Group Lasso, because it provides useful properties in the shrinkage toward a population mean instead of an arbitraty reference level.</p>
 </section>
 </section>
 <section id="the-lasso" class="level2" data-number="17.5">
 <h2 data-number="17.5" class="anchored" data-anchor-id="the-lasso"><span class="header-section-number">17.5</span> The Lasso</h2>
 <section id="the-penalty" class="level3" data-number="17.5.1">
 <h3 data-number="17.5.1" class="anchored" data-anchor-id="the-penalty"><span class="header-section-number">17.5.1</span> The Penalty</h3>
-<p>The first method of regularization we will explore is the usual Lasso, whcih stands for Least Absolute Shrinkage and Selection Operator. In order to estimate the $beta$ vector under the Lasso, we add an <span class="math inline">\(L_1\)</span> penalty term, and our new objective function plus penalty is shown below.</p>
+<p>The first method of regularization we will explore is the usual Lasso, which stands for Least Absolute Shrinkage and Selection Operator. In order to estimate the $beta$ vector under the Lasso, we add an <span class="math inline">\(L_1\)</span> penalty term, and our new objective function plus penalty is shown below.</p>
 <p><span class="math display">\[\hat{\beta}_{\text{lasso}} = \underset{\beta}{\arg\min}\  \|Y - X\beta\|_2^2 + \lambda\|\beta\|_1\]</span> where <span class="math inline">\(\|\beta\|_1 = \sum_j |\beta_j|\)</span> is the <span class="math inline">\(L_1\)</span> norm.</p>
 <p><span class="math inline">\(\lambda \ge 0\)</span> is the tuning parameter for the penalty, and it penalizes large coefficients.</p>
 <ul>
@@ -1451,19 +1225,67 @@ X_317 X_318 X_319 X_320
 <p>The Lasso is designed to answer the variable selection question. It pushes coefficients completely to zero, which allows us to determine which predictors matter by those coefficients that remain in the model.</p>
 <p>The Lasso will have a more difficult time addressing category fusion. When we do the lasso, we’re pushing our coefficients toward zero, but depending on the parameterization and which terms are getting penalized, we may be pushing our categorical group means toward a baseline we havent chosen deliberately.</p>
 <p>What this means is that under a typical reference cell coding, we typically leave out the intercept in our penalization, and so we’re going to be pushing all of our remaining predictor group means toward the reference level. In some cases, that make sense, but in other cases we may desire to push toward the mean of the full group instead.</p>
-<p>Despite the limitations, for the purpose of exploration and comparison between these methods, we will proceed with reference cell coding.</p>
+<p>Due to the limitations noted for reference cell, we will choose to implement an option that pushes all gropus toward the population mean. This is still not category fusion, but it is a type of fusion that combines groups through fusion with each other and population mean. The interpretation of our resulting parameters in a model like this is more applicable to many different real world situations, and that is the reason we’re going to proceed with exploring it that way.</p>
+<p>Regularization + Parameterization determines the type of fusion that happens. This is why it’s important for us to make a decision intentionally.</p>
 </section>
 <section id="model-statement" class="level3" data-number="17.5.3">
 <h3 data-number="17.5.3" class="anchored" data-anchor-id="model-statement"><span class="header-section-number">17.5.3</span> Model statement</h3>
+<p>The model statement</p>
 </section>
 <section id="selecting-lambda" class="level3" data-number="17.5.4">
 <h3 data-number="17.5.4" class="anchored" data-anchor-id="selecting-lambda"><span class="header-section-number">17.5.4</span> Selecting <span class="math inline">\(\lambda\)</span></h3>
+<p>insert cv.glmnet plots and lambda coefficient paths</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># import glmnet</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(glmnet)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Reproducibility seed</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">17</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Save the additive model for later use</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>add_model <span class="ot">&lt;-</span> Y <span class="sc">~</span> X_1 <span class="sc">+</span> X_2 <span class="sc">+</span> X_3</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Build the full X design matrix and drop the intercept column for glmnet</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>X_full <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(add_model, <span class="at">data =</span> sample_data)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>X_preds <span class="ot">&lt;-</span> X_full[, <span class="sc">-</span><span class="dv">1</span>]</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Save the outcome predictor</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>Y <span class="ot">&lt;-</span> sample_data<span class="sc">$</span>Y</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="co"># By default, the penalty factor is assigned to all predictor columns</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>cv_lasso <span class="ot">&lt;-</span> <span class="fu">cv.glmnet</span>(X_preds, Y, <span class="at">alpha =</span> <span class="dv">1</span>, <span class="at">nfolds =</span> <span class="dv">10</span>) <span class="co">#, standardize = FALSE)</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(cv_lasso)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Final_Exam_Draft_files/figure-html/unnamed-chunk-1-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="st">`</span><span class="at">lambda.min</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(cv_lasso<span class="sc">$</span>lambda.min, <span class="dv">4</span>), <span class="st">`</span><span class="at">lambda.1se</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(cv_lasso<span class="sc">$</span>lambda<span class="fl">.1</span>se, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lambda.min lambda.1se 
+    0.0150     0.1062 </code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Coefficient path with the chosen lambda marked</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(cv_lasso<span class="sc">$</span>glmnet.fit, <span class="at">xvar =</span> <span class="st">"lambda"</span>, <span class="at">label =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">v =</span> <span class="sc">-</span><span class="fu">log</span>(cv_lasso<span class="sc">$</span>lambda<span class="fl">.1</span>se), <span class="at">lty =</span> <span class="dv">2</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="fu">text</span>(<span class="at">x=</span><span class="sc">-</span><span class="fu">log</span>(cv_lasso<span class="sc">$</span>lambda<span class="fl">.1</span>se), <span class="at">y=</span><span class="dv">2</span>, <span class="at">srt=</span><span class="dv">90</span>, <span class="st">'$lambda_{1se}$'</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">v =</span> <span class="sc">-</span><span class="fu">log</span>(cv_lasso<span class="sc">$</span>lambda.min), <span class="at">lty =</span> <span class="dv">2</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">text</span>(<span class="at">x=</span><span class="sc">-</span><span class="fu">log</span>(cv_lasso<span class="sc">$</span>lambda.min), <span class="at">y=</span><span class="dv">2</span>, <span class="at">srt=</span><span class="dv">90</span>, <span class="st">'$lambda_{min}$'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Final_Exam_Draft_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
 </section>
-<section id="example-fit-with-glmnet" class="level3" data-number="17.5.5">
-<h3 data-number="17.5.5" class="anchored" data-anchor-id="example-fit-with-glmnet"><span class="header-section-number">17.5.5</span> Example fit with glmnet</h3>
-</section>
-<section id="comments-on-resulting-model" class="level3" data-number="17.5.6">
-<h3 data-number="17.5.6" class="anchored" data-anchor-id="comments-on-resulting-model"><span class="header-section-number">17.5.6</span> Comments on resulting model</h3>
+<section id="comments-on-resulting-model" class="level3" data-number="17.5.5">
+<h3 data-number="17.5.5" class="anchored" data-anchor-id="comments-on-resulting-model"><span class="header-section-number">17.5.5</span> Comments on resulting model</h3>
+<p>Save this more as a deep dive in the results section</p>
 </section>
 </section>
 <section id="group-lasso" class="level2" data-number="17.6">

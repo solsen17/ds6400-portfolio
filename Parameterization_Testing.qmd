@@ -51,6 +51,23 @@ head(sample_data) |>
         X_3 = md("$X_3$"),
     )
 ```
+```{r}
+n <- 500
+checker <- rep(0, length = n)
+set.seed(17) # shout out to seed 17, we're clear!
+for(i in 1:n){
+  sample_data <- generate_data()
+  testx3 <- table(sample_data$X_3) |> proportions()
+  checker[i] <- any(testx3 == 0)
+}
+print(sum(checker))
+
+```
+
+```{r}
+sample_data <- generate_data()
+table(sample_data$X_3) |> proportions()
+```
 
 ### Reference Cell (Default)
 
@@ -166,6 +183,9 @@ This is good reasoning for exploring the other parameterizations as well as grou
 # Coefficient path with the chosen lambda marked
 plot(cv_lasso$glmnet.fit, xvar = "lambda", label = TRUE)
 abline(v = -log(cv_lasso$lambda.1se), lty = 2)
+text(x=-log(cv_lasso$lambda.1se), y=-1, srt=90, '$lambda_{1se}$')
+abline(v = -log(cv_lasso$lambda.min), lty = 2)
+text(x=-log(cv_lasso$lambda.min), y=-1, srt=90, '$lambda_{min}$')
 ```
 
 The plot above shows a vertical line at the selected $\lambda_{1se}$ value. To read the plot, we look at where each curve (representing a coefficient's value in the model) crosses the dashed line. Curves that are at 0 where they cross have been dropped from the model.
@@ -480,3 +500,443 @@ For any method whose output uses a different parameterization, such as the fusio
 convert its full vector of level effects $\boldsymbol\ell_j$ to deviations from the population
 mean with $\alpha_{jr} = \ell_{jr} - \sum_s w_{js}\,\ell_{js}$. Because selection and fusion
 are judged from differences between level effects, this conversion does not change any metric.
+
+
+
+
+
+
+## Parameterization testing - Weighted Deviation
+
+I'm going to test the Lasso with the weighted deviation parameterization.
+
+First what's our data look like
+```{r}
+
+set.seed(17)
+sample_data <- generate_data()
+sample_data |> head()
+
+```
+
+Now, let's make a design matrix.
+
+First, we need the proportions of each level of each predictor.
+We need a function to compute that for us.
+
+From the class notes:
+
+```{r}
+
+pop_contrast <- function(x){
+  w <- table(x) |> proportions()
+  k <- length(w)
+  C <- diag(k)[,-1,drop=FALSE]
+  C[1,] <- -w[-1]/w[1]
+  colnames(C) <- levels(x)[-1] #paste("Δ", levels(x)[-1])
+  C
+}
+
+```
+
+pop_contrasts command calculates the weights and places them within a matrix that represents the mapping from the categories to the derived features.
+```{r}
+
+pop_contrasts <- function(x) {
+    w = table(x) |> proportions()
+    k <- length(w)
+    C <- diag(k)[, -1, drop = FALSE] 
+    C[1, ] <- -w[-1] / w[1]
+    colnames(C) <- levels(x)[-1]
+    C
+}
+```
+
+```{r}
+x <- sample_data$X_3
+#rep(1 / nlevels(x), nlevels(x))
+#table(x) |> proportions()
+
+pop_contrast(x) # tom's version
+pop_contrasts(x) # my version
+dev_contrasts(x) # claude's version
+```
+
+My version works! yay, now let's build the model matrix. how do we do that??
+
+Y ~ pop_contrasts(X_1) + pop_contrasts(X_2) + pop_contrasts(X_3)
+
+```{r}
+set.seed(17)
+sample_data <- generate_data()
+sample_data |> head()
+
+dev_list <- list(
+    X_1 = pop_contrasts(sample_data$X_1),
+    X_2 = pop_contrasts(sample_data$X_2),
+    X_3 = pop_contrasts(sample_data$X_3)
+)
+
+X_dev <- model.matrix(~ X_1 + X_2 + X_3, data = sample_data, contrasts.arg = dev_list)
+
+X_dev
+```
+
+let's see what happens?
+
+```{r}
+
+# drop the intercept column; glmnet fits its own intercept, unpenalized by default
+X_glmnet <- X_dev[, -1]
+Y <- sample_data$Y
+
+cv_lasso_dev <- cv.glmnet(X_glmnet, Y, alpha = 1, nfolds = 10)
+plot(cv_lasso_dev)
+
+c(`lambda.min` = round(cv_lasso_dev$lambda.min, 4), `lambda.1se` = round(cv_lasso_dev$lambda.1se, 4))
+
+```
+
+what happened??
+
+```{r}
+coef(cv_lasso_dev, s = "lambda.1se")[-1, 1]
+
+cv_lasso_dev |> coef() |> as.matrix()
+
+sum(coef(cv_lasso_dev) != 0) - 1  # subtract intercept
+
+# Coefficient path with the chosen lambda marked
+plot(cv_lasso_dev$glmnet.fit, xvar = "lambda", label = TRUE)
+abline(v = -log(cv_lasso_dev$lambda.1se), lty = 2)
+```
+
+what does this mean??
+
+At the 1se lambda, only 4 coefficients are nonzero. That means only the associated variables are selected. X1 and X3 are completely dropped out of the model. X2 is kept in the model, and only 4 levels of it are represented.
+
+in category fusion context, the remaining levels have been "fused" with the population average.
+
+Next steps:
+1. find how many coefficients were kept non-zero (variable selection)
+2. find which coefficients were kept (variable selection / category fusion)
+3. find which coefficients have the same value (category fusion?)
+4. find what the MSE is for this model (prediction performance)
+6. interptet the remaining coefficients in plain language
+
+```{r}
+
+#how many coefficients were kept?
+sum(coef(cv_lasso_dev) != 0) - 1  # remove intercept from the count
+
+# Number of nonzero coefficients at lambda.1se
+cv_lasso_dev$nzero[cv_lasso_dev$index["1se", ]]
+```
+
+
+```{r}
+
+# all coefficient values
+coef_df <- cv_lasso_dev |> coef(s = "lambda.1se") |> round(3) |> as.matrix() |> as.data.frame()
+coef_df
+
+# which coefficients were kept
+coef_df_subset <- coef_df |> subset(`lambda.1se` != 0)
+coef_df_subset |> rownames()
+
+## which coefficients were fused?
+# What does it mean for coefficients to be fused?
+# if X_11 = X_12?
+# What if X_11 and X_12 are both 0?
+
+# MSE
+# Predictions at lambda.1se
+yhat_1se <- predict(cv_lasso_dev, newx = X_glmnet, s = "lambda.1se")
+mean((Y - yhat_1se)**2) # in sample training MSE
+
+# OR
+cv_lasso_dev$cvm[cv_lasso_dev$lambda == cv_lasso_dev$lambda.1se] # out of smaple cross validation MSE
+
+# do i generate a totally new dataset from the data generation model to put into this?
+# then how do i convert it to what the predict function needs?
+# does that require the contrasts and everything again?
+test_data <- generate_data(n = 1000)
+X_test <- test_data[, 2:4]
+Y_test <- test_data[, 1]
+
+X_test
+```
+
+Next steps:
+1. how do you actually calculate the right MSE to do simulations here? what are all the steps I need to take to get the right version?
+- generate a totally separate test data set, like i'm doing at the last part
+- reparameterize it the same way we did before
+- do predictions
+- calculate the mse
+
+2. what does it mean for two coefficients to be fused?
+LASSO
+- if the coefficient is zero, the level of that predictor has been "fused" with the average value for the population (represented by the intercept)
+- if the coefficient is non-zero, and it is the same as another coefficient, these levels have been "fused"
+
+3. should i leave these questions open and just start working through the group lasso testing?
+- nope, not yet
+
+4. What do these parameters mean??
+- X_11: can be recovered via the constraint that the weighted values sum to zero
+- X_12: predictor 1, level 2 deviation from the population mean
+
+5. what happens when i put this full thing in a loop and do it 10 times (simulation!)?
+- need answers to the above first
+
+```{r}
+
+# MSE on reparameterized X_dev_test
+test_data <- generate_data(n = 1000)
+
+# dev_test_list <- list(
+#     X_1 = pop_contrasts(test_data$X_1),
+#     X_2 = pop_contrasts(test_data$X_2),
+#     X_3 = pop_contrasts(test_data$X_3)
+# )
+
+# must re-use the training contrasts
+X_dev_test <- model.matrix(~ X_1 + X_2 + X_3, data = test_data, contrasts.arg = dev_list)
+
+# drop the intercept column; glmnet fits its own intercept, unpenalized by default
+X_glmnet_test <- X_dev_test[, -1]
+Y_test <- test_data$Y
+
+yhat_1se_test <- predict(cv_lasso_dev, newx = X_glmnet_test, s = "lambda.1se")
+mean((Y_test - yhat_1se_test)**2) # test mse on new data for the existing model
+
+# MSE on non reparameterized X_test
+# X_test <- model.matrix(~ X_1 + X_2 + X_3, data = test_data, contrasts.arg = dev_list)
+# X_glmnet_test <- X_dev_test[, -1]
+# yhat_1se_test <- predict(cv_lasso_dev, newx = X_glmnet_test, s = "lambda.1se")
+# mean((Y_test - yhat_1se)**2) # in sample training MSE
+
+assess.glmnet(cv_lasso_dev, newx = X_glmnet_test, newy = Y_test)$mse
+
+```
+
+here's a way to check the full level effects.
+This is important because we need to see what each effect, including level 1 is, for the fusion assessment
+```{r}
+
+full_effects <- function(fit, contr_list, s = "lambda.1se"){
+  b <- coef(fit, s = s)
+  alpha <- lapply(names(contr_list), function(f){
+    C <- contr_list[[f]]
+    free <- b[paste0(f, colnames(C)), 1]
+    a <- as.numeric(C %*% free)
+    names(a) <- c("1", colnames(C))
+    a
+  })
+  names(alpha) <- names(contr_list)
+  list(mu = b[1, 1], alpha = alpha)
+}
+
+
+full_effects(cv_lasso_dev, dev_list)
+```
+
+```{r}
+# Full level effects from the constraint sum_r w_r * alpha_r = 0
+# X:     the model matrix WITH the intercept column (it carries the "assign" attribute)
+# train: the training data, so w matches the weights pop_contrasts() used
+full_effects_simple <- function(fit, X, train, s = "lambda.1se") {
+  b      <- coef(fit, s = s)[, 1]
+  assign <- attr(X, "assign")[-1]                  # which factor each column belongs to
+  facs   <- c("X_1", "X_2", "X_3")
+  alpha  <- lapply(seq_along(facs), function(j) {
+    free <- b[-1][assign == j]                     # alpha_j2, ..., alpha_jk
+    w    <- proportions(table(train[[facs[j]]]))   # same weights as pop_contrasts()
+    a1   <- -sum(w[-1] * free) / w[1]              # solve the constraint for level 1
+    setNames(c(a1, free), levels(train[[facs[j]]]))
+  })
+  names(alpha) <- facs
+  list(mu = unname(b[1]), alpha = alpha)
+}
+
+full_effects_simple(cv_lasso_dev, X_dev, sample_data)
+
+## HUH??
+
+full_effects_simple2 <- function(fit, contr_list, s = "lambda.1se") {
+  b <- coef(fit, s = s)[, 1]
+  alpha <- lapply(names(contr_list), function(f) {
+    C    <- contr_list[[f]]
+    free <- b[paste0(f, colnames(C))]   # alpha_j2, ..., alpha_jk
+    a1   <- sum(C[1, ] * free)          # level 1 from the constraint, same weights as the fit
+    setNames(c(a1, free), c("1", colnames(C)))
+  })
+  names(alpha) <- names(contr_list)
+  list(mu = unname(b[1]), alpha = alpha)
+}
+
+full_effects_simple2(cv_lasso_dev, dev_list)
+
+```
+
+Function to recover the full effects vector with level 1 for each group
+```{r}
+
+# Take in the model fit, contrasts and lambda selection
+get_full_effects <- function(fit, contr_list, s = "lambda.1se"){
+  b <- coef(fit, s = s)[, 1] # get coefficients for lambda on fit
+  alpha <- lapply(names(contr_list), function(f){ # for each group, recover
+    C <- contr_list[[f]] # get the contrasts weights
+    free <- b[paste0(f, colnames(C))] # alpha_j2, ..., alpha_jk
+    a1 <- sum(C[1, ] * free) # calculate level 1 from constraint with contrasts weights 
+    setNames(c(a1, free), c("1", colnames(C))) # rename effects
+  })
+  names(alpha) <- names(contr_list)
+  list(mu = unname(b[1]), alpha = alpha) # rename for later use
+}
+
+```
+
+Define the true groups for testing against
+```{r}
+true_groups <- list(X_1 = rep(1, 3),
+                    X_2 = c(1, 2, 2, 3, 3, 3, 4, 4, 4, 4),
+                    X_3 = rep(1, 20))
+
+```
+
+Function to summarize the metrics
+```{r}
+
+compute_metrics <- function(a, truth, tol = 1e-8){
+
+  pairs <- combn(length(a), 2) # get every pair of levels as matrix
+  fused_hat <- abs(a[pairs[1, ]] - a[pairs[2, ]]) < tol # check each coefficient against another with tolerance for floating
+  fused_truth <- truth[pairs[1, ]] == truth[pairs[2, ]] # check levels against truth groups
+  c(selected = any(abs(a) > tol), # calculate nonzero level effects for selection
+    n_groups = length(unique(round(a, 8))), # calculate distinct values for number of groups
+    correct_fusions = sum(fused_hat & fused_truth), # count correct fused levels in groups
+    false_fusions = sum(fused_hat & !fused_truth), # count false positive fusions
+    missed_fusions = sum(!fused_hat & fused_truth), # count false negative fusions
+    n_true_fused = sum(fused_truth), # denominator for fusion sensitivity
+    n_true_sep = sum(!fused_truth) # denominator for false-fusion rate
+  )
+}
+
+```
+
+I think i want to write a short loop to do this simulation 10 times and compare the outputs
+
+```{r}
+
+# Set seed for reproducibility
+set.seed(17)
+
+# Set tolerance for calculations
+tol <- 1e-8
+
+# Run n simulations
+n <- 10
+
+# Generate the testing dataset once for all tests
+testing_data <- generate_data(1000)
+
+# Create a vector for saving the MSE values across simulations
+mse_vec <- rep(0, n)
+
+# Create a vector for saving the metrics across simulations
+results <- vector("list", n)
+
+# Create matrix for heatmap of X_2
+fuse_count <- matrix(0, nrow = 10, ncol = 10)
+
+# Run for n simulations
+for(i in 1:n){
+
+  # 1. Generate training data
+  training_data <- generate_data(200)
+
+  # 2. Reparameterize the design matrix X
+
+  # calculate the contrasts for the training data and apply it to both training and testing
+  dev_list <- list(
+      X_1 = pop_contrasts(training_data$X_1),
+      X_2 = pop_contrasts(training_data$X_2),
+      X_3 = pop_contrasts(training_data$X_3)
+  )
+  
+  # save the function form for reuse
+  form <- ~ X_1 + X_2 + X_3
+
+  # Create X and Y from training data replicate
+  X_train <- model.matrix(form, data = training_data, contrasts.arg = dev_list)[, -1]
+  Y_train <- training_data$Y
+
+  # Create X and Y from testing data
+  X_test <- model.matrix(form, data = testing_data, contrasts.arg = dev_list)[, -1]
+  Y_test <- testing_data$Y
+
+  # 3. Fit the model
+  foldid <- sample(rep(1:10, length.out = 200)) # save cv folds to reuse for group lasso / fusion
+  cv_lasso <- cv.glmnet(X_train, Y_train, alpha = 1, foldid = foldid)
+
+  # 4. Calculate MSE
+  yhat_1se <- predict(cv_lasso, newx = X_test, s = "lambda.1se")
+  mse <- mean((Y_test - yhat_1se)**2) # test mse on new data for the existing model
+  mse_vec[i] <- mse
+
+  # 5. Recover all coefficients
+  alpha_coef <- get_full_effects(cv_lasso, dev_list)
+
+  # 6. Calculate all metrics for iteration
+  rows <- list()
+  for(f in c("X_1", "X_2", "X_3")){
+    metrics <- compute_metrics(alpha_coef$alpha[[f]], true_groups[[f]], tol=tol)
+    rows[[f]] <- data.frame(rep = i, method = "lasso", factor = f, t(metrics))
+  }
+  # save metrics for iteration
+  results[[i]] <- do.call(rbind, rows)
+
+  # calculate pairs for X_2 levels fused
+  a <- alpha_coef$alpha$X_2
+  fuse_count <- fuse_count + outer(a, a, function(x, y) abs(x - y) < tol)
+}
+
+## Build a big ol' results table (one row per iteration per method per factor)
+sim_results <- do.call(rbind, results)
+
+# Rates from counts
+sim_results$fusion_sens <- sim_results$correct_fusions / sim_results$n_true_fused
+sim_results$false_fusion_rate <- sim_results$false_fusions / sim_results$n_true_sep
+
+# Selection and structure summaries by method and factor
+sim_results |>
+  group_by(method, factor) |>
+  summarise(p_selected = mean(selected),
+            mean_gropus = mean(n_groups),
+            fusion_sensitivity = mean(fusion_sens),
+            false_fusion_rate = mean(false_fusion_rate),
+            .groups = "drop")
+
+# Per iteration checks that need all factors
+exact <- sim_results |>
+  group_by(method, rep) |>
+  summarise(exact_selection = selected[factor == "X_2"] == 1 &
+                              all(selected[factor != "X_2"] == 0),
+            exact_partition = false_fusions[factor == "X_2"] == 0 &
+                              missed_fusions[factor == "X_2"] ==0,
+            .groups = "drop")
+exact |> group_by(method) |> summarise(p_exact_selection = mean(exact_selection),
+                                       p_exact_partition = mean(exact_partition))
+
+# MSE in the same long format, for plotting
+mse_df <- data.frame(rep = 1:n, method = "lasso", test_mse = mse_vec)
+
+mse_df
+
+P_lasso <- fuse_count / n
+
+P_lasso
+
+```
+
