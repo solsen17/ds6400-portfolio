@@ -142,7 +142,7 @@ for(i in 1:n){
 
   # 3. Fit the model
   foldid <- sample(rep(1:10, length.out = 200)) # save cv folds to reuse for group lasso / fusion
-  cv_lasso <- cv.glmnet(X_train, Y_train, alpha = 1, foldid = foldid)
+  cv_lasso <- cv.glmnet(X_train, Y_train, alpha = 1, foldid = foldid, standardize = FALSE)
 
   # 4. Calculate MSE
   yhat_1se <- predict(cv_lasso, newx = X_test, s = "lambda.1se")

@@ -445,7 +445,7 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#the-penalty-1" id="toc-the-penalty-1" class="nav-link" data-scroll-target="#the-penalty-1"><span class="header-section-number">17.6.1</span> The Penalty</a></li>
   <li><a href="#parameterization-2" id="toc-parameterization-2" class="nav-link" data-scroll-target="#parameterization-2"><span class="header-section-number">17.6.2</span> Parameterization</a></li>
-  <li><a href="#model-statement-1" id="toc-model-statement-1" class="nav-link" data-scroll-target="#model-statement-1"><span class="header-section-number">17.6.3</span> Model statement</a></li>
+  <li><a href="#model-statement-with-penalty" id="toc-model-statement-with-penalty" class="nav-link" data-scroll-target="#model-statement-with-penalty"><span class="header-section-number">17.6.3</span> Model statement with penalty</a></li>
   <li><a href="#selecting-lambda-1" id="toc-selecting-lambda-1" class="nav-link" data-scroll-target="#selecting-lambda-1"><span class="header-section-number">17.6.4</span> Selecting <span class="math inline">\(\lambda\)</span></a></li>
   <li><a href="#example-fit-with-gglasso" id="toc-example-fit-with-gglasso" class="nav-link" data-scroll-target="#example-fit-with-gglasso"><span class="header-section-number">17.6.5</span> Example fit with gglasso</a></li>
   <li><a href="#comments-on-resulting-model-1" id="toc-comments-on-resulting-model-1" class="nav-link" data-scroll-target="#comments-on-resulting-model-1"><span class="header-section-number">17.6.6</span> Comments on resulting model</a></li>
@@ -454,7 +454,7 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#the-penalty-2" id="toc-the-penalty-2" class="nav-link" data-scroll-target="#the-penalty-2"><span class="header-section-number">17.7.1</span> The Penalty</a></li>
   <li><a href="#parameterization-3" id="toc-parameterization-3" class="nav-link" data-scroll-target="#parameterization-3"><span class="header-section-number">17.7.2</span> Parameterization</a></li>
-  <li><a href="#model-statement-2" id="toc-model-statement-2" class="nav-link" data-scroll-target="#model-statement-2"><span class="header-section-number">17.7.3</span> Model statement</a></li>
+  <li><a href="#model-statement-1" id="toc-model-statement-1" class="nav-link" data-scroll-target="#model-statement-1"><span class="header-section-number">17.7.3</span> Model statement</a></li>
   <li><a href="#selecting-lambda-2" id="toc-selecting-lambda-2" class="nav-link" data-scroll-target="#selecting-lambda-2"><span class="header-section-number">17.7.4</span> Selecting <span class="math inline">\(\lambda\)</span></a></li>
   <li><a href="#example-fit-with-smurf" id="toc-example-fit-with-smurf" class="nav-link" data-scroll-target="#example-fit-with-smurf"><span class="header-section-number">17.7.5</span> Example fit with smurf</a></li>
   <li><a href="#comments-on-resulting-model-2" id="toc-comments-on-resulting-model-2" class="nav-link" data-scroll-target="#comments-on-resulting-model-2"><span class="header-section-number">17.7.6</span> Comments on resulting model</a></li>
@@ -1230,7 +1230,8 @@ Note
 </section>
 <section id="model-statement" class="level3" data-number="17.5.3">
 <h3 data-number="17.5.3" class="anchored" data-anchor-id="model-statement"><span class="header-section-number">17.5.3</span> Model statement</h3>
-<p>The model statement</p>
+<p>The model statement with penalty</p>
+<p><span class="math display">\[\text{Lasso: }\ \min_{\mu,\boldsymbol\alpha}\ \tfrac{1}{2n}\|\mathbf Y-\mu\mathbf 1-\mathbf X\boldsymbol\alpha\|_2^2+\lambda\sum_{j=1}^{3}\sum_{r=2}^{k_j}|\alpha_{jr}|\]</span></p>
 </section>
 <section id="selecting-lambda" class="level3" data-number="17.5.4">
 <h3 data-number="17.5.4" class="anchored" data-anchor-id="selecting-lambda"><span class="header-section-number">17.5.4</span> Selecting <span class="math inline">\(\lambda\)</span></h3>
@@ -1296,8 +1297,9 @@ Note
 <section id="parameterization-2" class="level3" data-number="17.6.2">
 <h3 data-number="17.6.2" class="anchored" data-anchor-id="parameterization-2"><span class="header-section-number">17.6.2</span> Parameterization</h3>
 </section>
-<section id="model-statement-1" class="level3" data-number="17.6.3">
-<h3 data-number="17.6.3" class="anchored" data-anchor-id="model-statement-1"><span class="header-section-number">17.6.3</span> Model statement</h3>
+<section id="model-statement-with-penalty" class="level3" data-number="17.6.3">
+<h3 data-number="17.6.3" class="anchored" data-anchor-id="model-statement-with-penalty"><span class="header-section-number">17.6.3</span> Model statement with penalty</h3>
+<p><span class="math display">\[\text{Group lasso: }\ \min_{\mu,\boldsymbol\alpha}\ \tfrac{1}{2n}\|\mathbf Y-\mu\mathbf 1-\mathbf X\boldsymbol\alpha\|_2^2+\lambda\sum_{j=1}^{3}\sqrt{k_j-1}\,\big\|(\alpha_{j2},\dots,\alpha_{jk_j})\big\|_2\]</span></p>
 </section>
 <section id="selecting-lambda-1" class="level3" data-number="17.6.4">
 <h3 data-number="17.6.4" class="anchored" data-anchor-id="selecting-lambda-1"><span class="header-section-number">17.6.4</span> Selecting <span class="math inline">\(\lambda\)</span></h3>
@@ -1317,8 +1319,8 @@ Note
 <section id="parameterization-3" class="level3" data-number="17.7.2">
 <h3 data-number="17.7.2" class="anchored" data-anchor-id="parameterization-3"><span class="header-section-number">17.7.2</span> Parameterization</h3>
 </section>
-<section id="model-statement-2" class="level3" data-number="17.7.3">
-<h3 data-number="17.7.3" class="anchored" data-anchor-id="model-statement-2"><span class="header-section-number">17.7.3</span> Model statement</h3>
+<section id="model-statement-1" class="level3" data-number="17.7.3">
+<h3 data-number="17.7.3" class="anchored" data-anchor-id="model-statement-1"><span class="header-section-number">17.7.3</span> Model statement</h3>
 </section>
 <section id="selecting-lambda-2" class="level3" data-number="17.7.4">
 <h3 data-number="17.7.4" class="anchored" data-anchor-id="selecting-lambda-2"><span class="header-section-number">17.7.4</span> Selecting <span class="math inline">\(\lambda\)</span></h3>

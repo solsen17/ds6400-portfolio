@@ -1,0 +1,638 @@
+Let's develop the group lasso! :)
+
+here goes nothing
+
+```{r}
+library(gglasso)
+library(glmnet)
+library(dplyr)
+set.seed(17)
+```
+
+```{r}
+#| label: generate-data
+
+# Generate data for 'n' observations
+generate_data <- function(n = 200){
+
+    # define number of observations to be 200
+    n_obs <- n
+
+    # generate categorical variables for dataset
+    # add prob = c(p, p, p) to adjust group representation
+    X_1 <- factor(sample(1:3, n_obs, replace = TRUE), levels = 1:3)
+    X_2 <- factor(sample(1:10, n_obs, replace = TRUE), levels = 1:10)
+    X_3 <- factor(sample(1:20, n_obs, replace= TRUE), levels = 1:20)
+
+    # generate outcome variable based on X_2 values plus random noise
+    Y <- ifelse(X_2 == 1, 0.5,
+         ifelse(X_2 %in% 2:3, 1,
+         ifelse(X_2 %in% 4:6, 1.75, 2.75))) + rnorm(n_obs)
+
+    # combine data to one data frame and return
+    data.frame(Y, X_1, X_2, X_3)
+}
+
+pop_contrasts <- function(x) {
+    w = table(x) |> proportions()
+    k <- length(w)
+    C <- diag(k)[, -1, drop = FALSE] 
+    C[1, ] <- -w[-1] / w[1]
+    colnames(C) <- levels(x)[-1]
+    C
+}
+
+```
+
+Just try to replicate this for the group lasso first
+
+```{r}
+# 1. Generate training and testng data
+training_data <- generate_data(200)
+testing_data <- generate_data(1000)
+```
+
+```{r}
+# 2. Reparameterize the design matrix X
+
+# calculate the contrasts for the training data and apply it to both training and testing
+dev_list <- list(
+    X_1 = pop_contrasts(training_data$X_1),
+    X_2 = pop_contrasts(training_data$X_2),
+    X_3 = pop_contrasts(training_data$X_3)
+)
+
+# save the function form for reuse
+form <- ~ X_1 + X_2 + X_3
+
+# Create X and Y from training data replicate
+X_train <- model.matrix(form, data = training_data, contrasts.arg = dev_list)[, -1]
+Y_train <- training_data$Y
+
+# Create X and Y from testing data
+X_test <- model.matrix(form, data = testing_data, contrasts.arg = dev_list)[, -1]
+Y_test <- testing_data$Y
+```
+
+```{r}
+# 3. Fit the model
+foldid <- sample(rep(1:10, length.out = 200)) # save cv folds to reuse for group lasso / fusion
+
+# assign the groups X_1, X_2, and X_3
+grp <- attr(model.matrix(form, data = training_data, contrasts.arg = dev_list), "assign")[-1]
+
+cv_gg_lasso <- cv.gglasso(X_train, Y_train, group = grp, loss = "ls", pred.loss = "L2", foldid = foldid)
+```
+
+```{r}
+
+plot(cv_gg_lasso)
+
+```
+
+```{r}
+# 4. Calculate MSE
+yhat_1se <- predict(cv_gg_lasso, newx = X_test, s = "lambda.1se")
+mse <- mean((Y_test - yhat_1se)**2) # test mse on new data for the existing model
+mse
+
+```
+
+```{r}
+
+coef(cv_gg_lasso, s = "lambda.1se")
+```
+
+variable selection good!
+
+fusion, good because x1 and x3 are totally dropped, but x2 has no fusion of levels.
+
+And that's an important note, group lasso isn't designed to fuse levels together.
+
+Does the get full effects work by default? I don't know, because of the column names...
+
+```{r}
+
+
+# Take in the model fit, contrasts and lambda selection
+get_full_effects <- function(fit, contr_list, s = "lambda.1se"){
+  b <- coef(fit, s = s)[, 1] # get coefficients for lambda on fit
+  alpha <- lapply(names(contr_list), function(f){ # for each group, recover
+    C <- contr_list[[f]] # get the contrasts weights
+    free <- b[paste0(f, colnames(C))] # alpha_j2, ..., alpha_jk
+    a1 <- sum(C[1, ] * free) # calculate level 1 from constraint with contrasts weights 
+    setNames(c(a1, free), c("1", colnames(C))) # rename effects
+  })
+  names(alpha) <- names(contr_list)
+  list(mu = unname(b[1]), alpha = alpha) # rename for later use
+}
+
+get_full_effects(cv_gg_lasso, dev_list)
+```
+
+oh shoot it worked!
+
+what if we drop it in the sim?
+
+let's test more first
+```{r}
+true_groups <- list(X_1 = rep(1, 3),
+                    X_2 = c(1, 2, 2, 3, 3, 3, 4, 4, 4, 4),
+                    X_3 = rep(1, 20))
+
+```
+
+```{r}
+
+compute_metrics <- function(a, truth, tol = 1e-8){
+
+  pairs <- combn(length(a), 2) # get every pair of levels as matrix
+  fused_hat <- abs(a[pairs[1, ]] - a[pairs[2, ]]) < tol # check each coefficient against another with tolerance for floating
+  fused_truth <- truth[pairs[1, ]] == truth[pairs[2, ]] # check levels against truth groups
+  c(selected = any(abs(a) > tol), # calculate nonzero level effects for selection
+    n_groups = length(unique(round(a, 8))), # calculate distinct values for number of groups
+    correct_fusions = sum(fused_hat & fused_truth), # count correct fused levels in groups
+    false_fusions = sum(fused_hat & !fused_truth), # count false positive fusions
+    missed_fusions = sum(!fused_hat & fused_truth), # count false negative fusions
+    n_true_fused = sum(fused_truth), # denominator for fusion sensitivity
+    n_true_sep = sum(!fused_truth) # denominator for false-fusion rate
+  )
+}
+
+```
+
+
+Group lasso metrics
+
+```{r}
+tol <- 1e-8
+alpha_coef <- get_full_effects(cv_gg_lasso, dev_list)
+alpha_coef
+
+```
+
+```{r}
+
+rows <- list()
+for(f in c("X_1", "X_2", "X_3")){
+metrics <- compute_metrics(alpha_coef$alpha[[f]], true_groups[[f]], tol=tol)
+rows[[f]] <- data.frame(rep = i, method = "group_lasso", factor = f, t(metrics))
+}
+
+results <- do.call(rbind, rows)
+results
+
+```
+
+```{r}
+fuse_count <- matrix(0, nrow = 10, ncol = 10)
+a <- alpha_coef$alpha$X_2
+fuse_count <- fuse_count + outer(a, a, function(x, y) abs(x - y) < tol)
+fuse_count
+```
+
+nothing fused!
+
+looks like we're ready to drop it into the sim and see what happens
+
+
+
+
+## Defining re-usable functions
+
+### Generate the data
+```{r}
+#| label: generate-data
+
+# Generate data for 'n' observations
+generate_data <- function(n = 200){
+
+    # define number of observations to be 200
+    n_obs <- n
+
+    # generate categorical variables for dataset
+    # add prob = c(p, p, p) to adjust group representation
+    X_1 <- factor(sample(1:3, n_obs, replace = TRUE), levels = 1:3)
+    X_2 <- factor(sample(1:10, n_obs, replace = TRUE), levels = 1:10)
+    X_3 <- factor(sample(1:20, n_obs, replace= TRUE), levels = 1:20)
+
+    # generate outcome variable based on X_2 values plus random noise
+    Y <- ifelse(X_2 == 1, 0.5,
+         ifelse(X_2 %in% 2:3, 1,
+         ifelse(X_2 %in% 4:6, 1.75, 2.75))) + rnorm(n_obs)
+
+    # combine data to one data frame and return
+    data.frame(Y, X_1, X_2, X_3)
+}
+```
+
+### Calculate contrasts for deviation parameterization
+
+pop_contrasts command calculates the weights and places them within a matrix that represents the mapping from the categories to the derived features.
+```{r}
+
+pop_contrasts <- function(x) {
+    w = table(x) |> proportions()
+    k <- length(w)
+    C <- diag(k)[, -1, drop = FALSE] 
+    C[1, ] <- -w[-1] / w[1]
+    colnames(C) <- levels(x)[-1]
+    C
+}
+```
+
+### Recover full effects vector for metrics
+Function to recover the full effects vector with level 1 for each group
+```{r}
+
+# Take in the model fit, contrasts and lambda selection
+get_full_effects <- function(fit, contr_list, s = "lambda.1se"){
+  b <- coef(fit, s = s)[, 1] # get coefficients for lambda on fit
+  alpha <- lapply(names(contr_list), function(f){ # for each group, recover
+    C <- contr_list[[f]] # get the contrasts weights
+    free <- b[paste0(f, colnames(C))] # alpha_j2, ..., alpha_jk
+    a1 <- sum(C[1, ] * free) # calculate level 1 from constraint with contrasts weights 
+    setNames(c(a1, free), c("1", colnames(C))) # rename effects
+  })
+  names(alpha) <- names(contr_list)
+  list(mu = unname(b[1]), alpha = alpha) # rename for later use
+}
+
+```
+
+### Define the true groups for testing against
+```{r}
+true_groups <- list(X_1 = rep(1, 3),
+                    X_2 = c(1, 2, 2, 3, 3, 3, 4, 4, 4, 4),
+                    X_3 = rep(1, 20))
+
+```
+
+### Compute summary metrics
+```{r}
+
+compute_metrics <- function(a, truth, tol = 1e-8){
+
+  pairs <- combn(length(a), 2) # get every pair of levels as matrix
+  fused_hat <- abs(a[pairs[1, ]] - a[pairs[2, ]]) < tol # check each coefficient against another with tolerance for floating
+  fused_truth <- truth[pairs[1, ]] == truth[pairs[2, ]] # check levels against truth groups
+  c(selected = any(abs(a) > tol), # calculate nonzero level effects for selection
+    n_groups = length(unique(round(a, 8))), # calculate distinct values for number of groups
+    correct_fusions = sum(fused_hat & fused_truth), # count correct fused levels in groups
+    false_fusions = sum(fused_hat & !fused_truth), # count false positive fusions
+    missed_fusions = sum(!fused_hat & fused_truth), # count false negative fusions
+    n_true_fused = sum(fused_truth), # denominator for fusion sensitivity
+    n_true_sep = sum(!fused_truth) # denominator for false-fusion rate
+  )
+}
+
+```
+
+mse function
+```{r}
+
+mse_calc <- function(fit, X_test, Y_test, s = "lambda.1se"){
+    yhat_1se <- predict(fit, newx = X_test, s = "lambda.1se")
+    mse <- mean((Y_test - yhat_1se)**2) # test mse on new data for the existing model
+    mse
+  }
+
+```
+
+
+### Run the simulation loop (combo draft  now)
+
+```{r}
+
+# Set seed for reproducibility
+set.seed(17)
+
+# Set tolerance for calculations
+tol <- 1e-8
+
+# Run n simulations
+n <- 10
+
+# Generate the testing dataset once for all tests
+testing_data <- generate_data(1000)
+
+# Create a vector for saving the MSE values across simulations
+mse_lasso <- rep(0, n)
+mse_gg_lasso <- rep(0, n)
+
+# Create a vector for saving the metrics across simulations
+results <- vector("list", n)
+
+# Create matrix for heatmap of X_2
+fuse_count_lasso <- matrix(0, nrow = 10, ncol = 10)
+fuse_count_gg_lasso <- matrix(0, nrow = 10, ncol = 10)
+
+# Run for n simulations
+for(i in 1:n){
+
+  # 1. Generate training data
+  training_data <- generate_data(200)
+
+  # 2. Reparameterize the design matrix X
+
+  # calculate the contrasts for the training data and apply it to both training and testing
+  dev_list <- list(
+      X_1 = pop_contrasts(training_data$X_1),
+      X_2 = pop_contrasts(training_data$X_2),
+      X_3 = pop_contrasts(training_data$X_3)
+  )
+  
+  # save the function form for reuse
+  form <- ~ X_1 + X_2 + X_3
+
+  # Create X and Y from training data replicate
+  X_train <- model.matrix(form, data = training_data, contrasts.arg = dev_list)[, -1]
+  Y_train <- training_data$Y
+
+  # Create X and Y from testing data
+  X_test <- model.matrix(form, data = testing_data, contrasts.arg = dev_list)[, -1]
+  Y_test <- testing_data$Y
+
+  # 3. Fit the models
+  foldid <- sample(rep(1:10, length.out = 200)) # save cv folds to reuse for group lasso / fusion
+  # Lasso
+  cv_lasso <- cv.glmnet(X_train, Y_train, alpha = 1, foldid = foldid, standardize = FALSE)
+  # Group Lasso
+  # assign the groups X_1, X_2, and X_3
+  grp <- attr(model.matrix(form, data = training_data, contrasts.arg = dev_list), "assign")[-1]
+  cv_gg_lasso <- cv.gglasso(X_train, Y_train, group = grp, loss = "ls", pred.loss = "L2", foldid = foldid)
+
+  # 4. Calculate MSEs (let's write a function for this)
+  mse_lasso[i] <- mse_calc(cv_lasso, X_test, Y_test, s = "lambda.1se")
+  mse_gg_lasso[i] <- mse_calc(cv_gg_lasso, X_test, Y_test, s = "lambda.1se")
+
+  # 5. Recover all coefficients
+  alpha_coef_lasso <- get_full_effects(cv_lasso, dev_list)
+  alpha_coef_gglasso <- get_full_effects(cv_gg_lasso, dev_list)
+
+  # 6. Calculate all metrics for iteration
+  rows <- list()
+  for(f in c("X_1", "X_2", "X_3")){
+    metrics <- compute_metrics(alpha_coef_lasso$alpha[[f]], true_groups[[f]], tol=tol)
+    rows[[f]] <- data.frame(rep = i, method = "lasso", factor = f, t(metrics))
+    
+  }
+  # save metrics for iteration
+  results[[i]] <- do.call(rbind, rows)
+
+  rows <- list()
+  for(f in c("X_1", "X_2", "X_3")){
+    metrics <- compute_metrics(alpha_coef_gglasso$alpha[[f]], true_groups[[f]], tol=tol)
+    rows[[f]] <- data.frame(rep = i, method = "group_lasso", factor = f, t(metrics))
+    
+  }
+  # save metrics for iteration
+  results[[i]] <- do.call(rbind, rows)
+
+  # calculate pairs for X_2 levels fused
+  a <- alpha_coef_lasso$alpha$X_2
+  fuse_count_lasso <- fuse_count_lasso + outer(a, a, function(x, y) abs(x - y) < tol)
+  a <- alpha_coef_gglasso$alpha$X_2
+  fuse_count_gg_lasso <- fuse_count_gg_lasso + outer(a, a, function(x, y) abs(x - y) < tol)
+  
+}
+
+## Build a big ol' results table (one row per iteration per method per factor)
+sim_results <- do.call(rbind, results)
+
+# Rates from counts
+sim_results$fusion_sens <- sim_results$correct_fusions / sim_results$n_true_fused
+sim_results$false_fusion_rate <- sim_results$false_fusions / sim_results$n_true_sep
+
+# Selection and structure summaries by method and factor
+sim_results |>
+  group_by(method, factor) |>
+  summarise(p_selected = mean(selected),
+            mean_gropus = mean(n_groups),
+            fusion_sensitivity = mean(fusion_sens),
+            false_fusion_rate = mean(false_fusion_rate),
+            .groups = "drop")
+
+# Per iteration checks that need all factors
+exact <- sim_results |>
+  group_by(method, rep) |>
+  summarise(exact_selection = selected[factor == "X_2"] == 1 &
+                              all(selected[factor != "X_2"] == 0),
+            exact_partition = false_fusions[factor == "X_2"] == 0 &
+                              missed_fusions[factor == "X_2"] ==0,
+            .groups = "drop")
+exact |> group_by(method) |> summarise(p_exact_selection = mean(exact_selection),
+                                       p_exact_partition = mean(exact_partition))
+
+# MSE in the same long format, for plotting
+mse_lasso_df <- data.frame(rep = 1:n, method = "lasso", test_mse = mse_lasso)
+mse_gg_lasso_df <- data.frame(rep = 1:n, method = "group_lasso", test_mse = mse_gg_lasso)
+
+P_lasso <- fuse_count_lasso / n # use for heatmap of X_2
+P_gg_lasso <- fuse_count_gg_lasso / n # use for heatmap of X_2
+
+```
+
+
+
+## Let's give it another shot
+
+### Reusable functions
+
+### Data generation function
+```{r}
+#| label: generate-data
+
+# Generate data for 'n' observations
+generate_data <- function(n = 200){
+
+    # define number of observations to be 200
+    n_obs <- n
+
+    # generate categorical variables for dataset
+    # add prob = c(p, p, p) to adjust group representation
+    X_1 <- factor(sample(1:3, n_obs, replace = TRUE), levels = 1:3)
+    X_2 <- factor(sample(1:10, n_obs, replace = TRUE), levels = 1:10)
+    X_3 <- factor(sample(1:20, n_obs, replace= TRUE), levels = 1:20)
+
+    # generate outcome variable based on X_2 values plus random noise
+    Y <- ifelse(X_2 == 1, 0.5,
+         ifelse(X_2 %in% 2:3, 1,
+         ifelse(X_2 %in% 4:6, 1.75, 2.75))) + rnorm(n_obs)
+
+    # combine data to one data frame and return
+    data.frame(Y, X_1, X_2, X_3)
+}
+```
+
+#### Calculate contrasts for deviation parameterization
+
+pop_contrasts command calculates the weights and places them within a matrix that represents the mapping from the categories to the derived features.
+```{r}
+
+pop_contrasts <- function(x) {
+    w = table(x) |> proportions()
+    k <- length(w)
+    C <- diag(k)[, -1, drop = FALSE] 
+    C[1, ] <- -w[-1] / w[1]
+    colnames(C) <- levels(x)[-1]
+    C
+}
+```
+
+
+#### Create design matrices and test train datasets for each train/test iteration
+```{r}
+
+make_design <- function(training_data, testing_data, form = ~ X_1 + X_2 + X_3){
+    dev_list <- lapply(training_data[c("X_1", "X_2", "X_3")], pop_contrasts)
+    MM <- model.matrix(form, data = training_data, contrasts.arg = dev_list)
+    list(X_train = MM[, -1], # drop intercept column
+         Y_train = training_data$Y,
+         X_test = model.matrix(form, data = testing_data, contrasts.arg = dev_list)[, -1],
+         Y_test = testing_data$Y,
+         grp = attr(MM, "assign")[-1],
+         dev_list = dev_list)
+}
+
+```
+
+#### Fit and return coefficients and predictions
+1. lasso
+```{r}
+fit_lasso <- function(d, s = "lambda.1se"){
+    cv <- cv.glmnet(d$X_train, d$Y_train, alpha = 1, nfolds = 10, standardize = FALSE)
+    list(b = coef(cv, s = s)[, 1], yhat = as.numeric(predict(cv, newx = d$X_test, s = s)))
+}
+```
+
+2. group lasso
+```{r}
+fit_group_lasso <- function(d, s = "lambda.1se"){
+    cv <- cv.gglasso(d$X_train, d$Y_train, group = d$grp, loss = "ls", pred.loss = "L2", nfolds = 10)
+    list(b = coef(cv, s = s)[, 1], yhat = as.numeric(predict(cv, newx = d$X_test, s = s)))
+}
+
+```
+
+
+
+### Recover full effects vector for metrics
+Function to recover the full effects vector with level 1 for each group
+```{r}
+
+# Take in the coefficient vector and contrasts
+get_full_effects <- function(b, contr_list){
+  alpha <- lapply(names(contr_list), function(f){ # for each group, recover
+    C <- contr_list[[f]] # get the contrasts weights
+    free <- b[paste0(f, colnames(C))] # alpha_j2, ..., alpha_jk
+    a1 <- sum(C[1, ] * free) # calculate level 1 from constraint with contrasts weights 
+    setNames(c(a1, free), c("1", colnames(C))) # rename effects
+  })
+  names(alpha) <- names(contr_list)
+  list(mu = unname(b[1]), alpha = alpha) # rename for later use
+}
+
+```
+
+
+#### Compute summary metrics
+
+```{r}
+
+compute_metrics <- function(a, truth, tol = 1e-8){
+
+  pairs <- combn(length(a), 2) # get every pair of levels as matrix
+  fused_hat <- abs(a[pairs[1, ]] - a[pairs[2, ]]) < tol # check each coefficient against another with tolerance for floating
+  fused_truth <- truth[pairs[1, ]] == truth[pairs[2, ]] # check levels against truth groups
+  c(selected = any(abs(a) > tol), # calculate nonzero level effects for selection
+    n_groups = length(unique(round(a, 8))), # calculate distinct values for number of groups
+    correct_fusions = sum(fused_hat & fused_truth), # count correct fused levels in groups
+    false_fusions = sum(fused_hat & !fused_truth), # count false positive fusions
+    missed_fusions = sum(!fused_hat & fused_truth), # count false negative fusions
+    n_true_fused = sum(fused_truth), # denominator for fusion sensitivity
+    n_true_sep = sum(!fused_truth) # denominator for false-fusion rate
+  )
+}
+
+```
+
+#### Compute summary metrics on each method
+```{r}
+
+score_effects <- function(effects, method, rep, tol = 1e-8){
+    do.call(rbind, lapply(names(true_groups), function(f){
+        m <- compute_metrics(effects$alpha[[f]], true_groups[[f]], tol = tol)
+        data.frame(rep = rep, method = method, factor = f, t(m))
+    }))
+}
+
+```
+
+
+#### And for my next trick, I'll do it 500 times
+
+```{r}
+
+# SIMULATION TIME
+set.seed(17) # because 17 is the best number
+tol <- 1e-8 # because sometimes computers can't do zero that well
+n_sims <- 500 # change this unless you want it to go for a while
+methods <- list(lasso = fit_lasso, group_lasso = fit_group_lasso) # these are the methods we're testing and making stats for (also the functions are defined above)
+
+testing_data <- generate_data(1000) # keep this outside the loop to test consistently
+results <- list() # save the selection and fusion metrics
+mse_rows <- list() # save the MSEs
+fuse_count <- lapply(methods, function(m) matrix(0, 10, 10))
+
+# Run simulation for n iterations
+for(i in 1:n_sims){
+
+    # make training data for each iteration
+    training_data <- generate_data(200) 
+    # make design matrixes and test sets
+    d <- make_design(training_data, testing_data) 
+
+    # loop over the methods under investigation
+    for(m in names(methods)){  
+        # pass the design matrices to fit method functions defined above
+        fit <- methods[[m]](d) 
+        # get all alpha effects for fit
+        eff <- get_full_effects(fit$b, d$dev_list) 
+        # store the results for this method and iteration
+        results[[length(results) + 1]] <- score_effects(eff, m, i, tol)
+        # calculate and store mse for this method and iteration
+        mse_rows[[length(mse_rows) + 1]] <- data.frame(rep = i, method = m,
+                                                       test_mse = mean((d$Y_test - fit$yhat)^2))
+        # save X_2 alphas for this iteraiton and matrix fusion of groups for heatmap build
+        a <- eff$alpha$X_2
+        fuse_count[[m]] <- fuse_count[[m]] + outer(a, a, function(x, y) abs(x-y) < tol)
+    }
+}
+
+# Combine all results and matrices for table analysis
+sim_results <- do.call(rbind, results)
+mse_df <- do.call(rbind, mse_rows)
+P_fuse <- lapply(fuse_count, function(M) M/n_sims)
+
+```
+
+Table analysis!
+```{r}
+
+sim_results$fusion_sens <- sim_results$correct_fusions / sim_results$n_true_fused
+sim_results$false_fusion_rate <- ifelse(sim_results$n_true_sep >0,
+                                sim_results$false_fusions / sim_results$n_true_sep, NA)
+
+sim_results |>
+    group_by(method, factor) |>
+    summarise(p_selected = mean(selected),
+              mean_groups = mean(n_groups),
+              fusion_sensitivity = mean(fusion_sens),
+              false_fusion_rate = mean(false_fusion_rate, na.rm = TRUE),
+              .groups = "drop")
+
+mse_df |>
+    group_by(method) |>
+    summarise(mean_mse = mean(test_mse))
+```
