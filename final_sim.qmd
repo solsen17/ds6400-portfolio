@@ -208,7 +208,7 @@ score_effects <- function(effects, method, rep, tol = 1e-8){
 # SIMULATION TIME
 set.seed(17) # because 17 is the best number
 tol <- 1e-8 # because sometimes computers can't do zero that well
-n_sims <- 50 # change this unless you want it to go for a while
+n_sims <- 500 # change this unless you want it to go for a while
 methods <- list(lasso = fit_lasso, group_lasso = fit_group_lasso, fusion = fit_fusion) # these are the methods we're testing and making stats for (also the functions are defined above)
 
 testing_data <- generate_data(1000) # keep this outside the loop to test consistently
@@ -249,7 +249,7 @@ run_time <- system.time(for(i in 1:n_sims){
     }
 
     # Checkpoint every 50 replicates and save!
-    if(i %% 25 == 0){
+    if(i %% 50 == 0){
         saveRDS(list(results = results,
                      mse_rows = mse_rows,
                      effects = effects,
@@ -303,3 +303,9 @@ mse_df |>
 run_time["elapsed"]
 ```
 
+
+```{r}
+
+res <- readRDS("sim1_results.rds")
+
+```
