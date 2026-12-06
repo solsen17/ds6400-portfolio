@@ -636,3 +636,251 @@ mse_df |>
     group_by(method) |>
     summarise(mean_mse = mean(test_mse))
 ```
+
+
+## One more time with grpreg!
+
+```{r}
+
+library(grpreg)
+
+```
+
+
+### Reusable functions
+
+### Data generation function
+```{r}
+#| label: generate-data
+
+# Generate data for 'n' observations
+generate_data <- function(n = 200){
+
+    # define number of observations to be 200
+    n_obs <- n
+
+    # generate categorical variables for dataset
+    # add prob = c(p, p, p) to adjust group representation
+    X_1 <- factor(sample(1:3, n_obs, replace = TRUE), levels = 1:3)
+    X_2 <- factor(sample(1:10, n_obs, replace = TRUE), levels = 1:10)
+    X_3 <- factor(sample(1:20, n_obs, replace= TRUE), levels = 1:20)
+
+    # generate outcome variable based on X_2 values plus random noise
+    Y <- ifelse(X_2 == 1, 0.5,
+         ifelse(X_2 %in% 2:3, 1,
+         ifelse(X_2 %in% 4:6, 1.75, 2.75))) + rnorm(n_obs)
+
+    # combine data to one data frame and return
+    data.frame(Y, X_1, X_2, X_3)
+}
+```
+
+#### Calculate contrasts for deviation parameterization
+
+pop_contrasts command calculates the weights and places them within a matrix that represents the mapping from the categories to the derived features.
+```{r}
+
+pop_contrasts <- function(x) {
+    w = table(x) |> proportions()
+    k <- length(w)
+    C <- diag(k)[, -1, drop = FALSE] 
+    C[1, ] <- -w[-1] / w[1]
+    colnames(C) <- levels(x)[-1]
+    C
+}
+```
+
+
+#### Create design matrices and test train datasets for each train/test iteration
+```{r}
+
+make_design <- function(training_data, testing_data, form = ~ X_1 + X_2 + X_3){
+    dev_list <- lapply(training_data[c("X_1", "X_2", "X_3")], pop_contrasts)
+    MM <- model.matrix(form, data = training_data, contrasts.arg = dev_list)
+    list(X_train = MM[, -1], # drop intercept column
+         Y_train = training_data$Y,
+         X_test = model.matrix(form, data = testing_data, contrasts.arg = dev_list)[, -1],
+         Y_test = testing_data$Y,
+         grp = attr(MM, "assign")[-1],
+         dev_list = dev_list)
+}
+
+```
+
+#### Fit and return coefficients and predictions
+1. lasso
+```{r}
+fit_lasso <- function(d, s = "lambda.1se"){
+    cv <- cv.glmnet(d$X_train, d$Y_train, alpha = 1, nfolds = 10)
+    list(b = coef(cv, s = s)[, 1], yhat = as.numeric(predict(cv, newx = d$X_test, s = s)))
+}
+```
+
+2. group lasso
+```{r}
+fit_group_lasso <- function(d){
+    cv <- cv.grpreg(d$X_train, d$Y_train, group = d$grp, penalty = "grLasso", nfolds = 10)
+    # compute lambda.1se the way glmnet does
+    i_min <- cv$min
+    lambda_1se <- max(cv$lambda[cv$cve <= cv$cve[i_min] + cv$cvse[i_min]])
+    list(b = coef(cv, lambda = lambda_1se), yhat = as.numeric(predict(cv, X = d$X_test, lambda = lambda_1se)))
+}
+
+```
+
+
+
+### Recover full effects vector for metrics
+Function to recover the full effects vector with level 1 for each group
+```{r}
+
+# Take in the coefficient vector and contrasts
+get_full_effects <- function(b, contr_list){
+  alpha <- lapply(names(contr_list), function(f){ # for each group, recover
+    C <- contr_list[[f]] # get the contrasts weights
+    free <- b[paste0(f, colnames(C))] # alpha_j2, ..., alpha_jk
+    a1 <- sum(C[1, ] * free) # calculate level 1 from constraint with contrasts weights 
+    setNames(c(a1, free), c("1", colnames(C))) # rename effects
+  })
+  names(alpha) <- names(contr_list)
+  list(mu = unname(b[1]), alpha = alpha) # rename for later use
+}
+
+```
+
+
+#### Compute summary metrics
+
+```{r}
+
+compute_metrics <- function(a, truth, tol = 1e-8){
+
+  pairs <- combn(length(a), 2) # get every pair of levels as matrix
+  fused_hat <- abs(a[pairs[1, ]] - a[pairs[2, ]]) < tol # check each coefficient against another with tolerance for floating
+  fused_truth <- truth[pairs[1, ]] == truth[pairs[2, ]] # check levels against truth groups
+  c(selected = any(abs(a) > tol), # calculate nonzero level effects for selection
+    n_groups = length(unique(round(a, 8))), # calculate distinct values for number of groups
+    correct_fusions = sum(fused_hat & fused_truth), # count correct fused levels in groups
+    false_fusions = sum(fused_hat & !fused_truth), # count false positive fusions
+    missed_fusions = sum(!fused_hat & fused_truth), # count false negative fusions
+    n_true_fused = sum(fused_truth), # denominator for fusion sensitivity
+    n_true_sep = sum(!fused_truth) # denominator for false-fusion rate
+  )
+}
+
+```
+
+#### Compute summary metrics on each method
+```{r}
+
+score_effects <- function(effects, method, rep, tol = 1e-8){
+    do.call(rbind, lapply(names(true_groups), function(f){
+        m <- compute_metrics(effects$alpha[[f]], true_groups[[f]], tol = tol)
+        data.frame(rep = rep, method = method, factor = f, t(m))
+    }))
+}
+
+```
+
+
+#### And for my next trick, I'll do it 500 times
+
+```{r}
+
+# SIMULATION TIME
+set.seed(17) # because 17 is the best number
+tol <- 1e-8 # because sometimes computers can't do zero that well
+n_sims <- 100 # change this unless you want it to go for a while
+methods <- list(lasso = fit_lasso, group_lasso = fit_group_lasso) # these are the methods we're testing and making stats for (also the functions are defined above)
+
+testing_data <- generate_data(1000) # keep this outside the loop to test consistently
+results <- list() # save the selection and fusion metrics
+mse_rows <- list() # save the MSEs
+fuse_count <- lapply(methods, function(m) matrix(0, 10, 10))
+
+# Run simulation for n iterations
+for(i in 1:n_sims){
+
+    # make training data for each iteration
+    training_data <- generate_data(200) 
+    # make design matrixes and test sets
+    d <- make_design(training_data, testing_data) 
+
+    # loop over the methods under investigation
+    for(m in names(methods)){  
+        # pass the design matrices to fit method functions defined above
+        fit <- methods[[m]](d) 
+        # get all alpha effects for fit
+        eff <- get_full_effects(fit$b, d$dev_list) 
+        # store the results for this method and iteration
+        results[[length(results) + 1]] <- score_effects(eff, m, i, tol)
+        # calculate and store mse for this method and iteration
+        mse_rows[[length(mse_rows) + 1]] <- data.frame(rep = i, method = m,
+                                                       test_mse = mean((d$Y_test - fit$yhat)^2))
+        # save X_2 alphas for this iteraiton and matrix fusion of groups for heatmap build
+        a <- eff$alpha$X_2
+        fuse_count[[m]] <- fuse_count[[m]] + outer(a, a, function(x, y) abs(x-y) < tol)
+    }
+}
+
+# Combine all results and matrices for table analysis
+sim_results <- do.call(rbind, results)
+mse_df <- do.call(rbind, mse_rows)
+P_fuse <- lapply(fuse_count, function(M) M/n_sims)
+
+```
+
+Table analysis!
+```{r}
+
+sim_results$fusion_sens <- sim_results$correct_fusions / sim_results$n_true_fused
+sim_results$false_fusion_rate <- ifelse(sim_results$n_true_sep >0,
+                                sim_results$false_fusions / sim_results$n_true_sep, NA)
+
+sim_results |>
+    group_by(method, factor) |>
+    summarise(p_selected = mean(selected),
+              mean_groups = mean(n_groups),
+              fusion_sensitivity = mean(fusion_sens),
+              false_fusion_rate = mean(false_fusion_rate, na.rm = TRUE),
+              .groups = "drop")
+
+mse_df |>
+    group_by(method) |>
+    summarise(mean_mse = mean(test_mse))
+```
+
+
+### grpreg plots
+```{r}
+set.seed(17)
+# make training data for each iteration
+training_data <- generate_data(200) 
+testing_data <- generate_data(1000)
+# make design matrixes and test sets
+d <- make_design(training_data, testing_data)
+
+cv <- cv.grpreg(d$X_train, d$Y_train, group = d$grp, penalty = "grLasso", nfolds = 10)
+i_min      <- cv$min
+lambda_1se <- max(cv$lambda[cv$cve <= cv$cve[i_min] + cv$cvse[i_min]])
+
+```
+
+```{r}
+# CV error vs log(lambda), with SE bars; marks lambda.min by default
+plot(cv) # NEED TO CHANGE x-axis limits
+abline(v = log(lambda_1se), lty = 2)     # add the 1-SE choice yourself
+```
+
+```{r}
+# Coefficient paths for each alpha_jr, colored by factor (original D_jr scale)
+plot(cv$fit, log.l = TRUE) # probably want a label on this line
+abline(v = log(lambda_1se), lty = 2)
+```
+
+```{r}
+# One line per factor: the group norm, which shows the order factors enter
+plot(cv$fit, log.l = TRUE, norm = TRUE)
+abline(v = log(lambda_1se), lty = 2)
+
+```
