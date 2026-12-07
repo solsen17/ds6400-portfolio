@@ -14,25 +14,32 @@ library(smurf)
 ```{r}
 #| label: generate-data
 
-# Generate data for 'n' observations
+# Generate data for 'n' observations, redrawing until every factor level appears
 generate_data <- function(n = 200){
 
-    # define number of observations to be 200
-    n_obs <- n
+    redraws <- 0 # count datasets discarded for an empty level
 
-    # generate categorical variables for dataset
-    # add prob = c(p, p, p) to adjust group representation
-    X_1 <- factor(sample(1:3, n_obs, replace = TRUE), levels = 1:3)
-    X_2 <- factor(sample(1:10, n_obs, replace = TRUE), levels = 1:10)
-    X_3 <- factor(sample(1:20, n_obs, replace= TRUE), levels = 1:20)
+    repeat {
+        # generate categorical variables for dataset
+        # add prob = c(p, p, p) to adjust group representation
+        X_1 <- factor(sample(1:3,  n, replace = TRUE), levels = 1:3)
+        X_2 <- factor(sample(1:10, n, replace = TRUE), levels = 1:10)
+        X_3 <- factor(sample(1:20, n, replace = TRUE), levels = 1:20)
+
+        # keep the draw only if every level of every factor has at least one observation
+        if (all(sapply(list(X_1, X_2, X_3), function(f) all(table(f) >= 2)))) break
+        redraws <- redraws + 1
+    }
 
     # generate outcome variable based on X_2 values plus random noise
     Y <- ifelse(X_2 == 1, 0.5,
          ifelse(X_2 %in% 2:3, 1,
-         ifelse(X_2 %in% 4:6, 1.75, 2.75))) + rnorm(n_obs)
+         ifelse(X_2 %in% 4:6, 1.75, 2.75))) + rnorm(n)
 
-    # combine data to one data frame and return
-    data.frame(Y, X_1, X_2, X_3)
+    # combine data to one data frame, record redraws, and return
+    out <- data.frame(Y, X_1, X_2, X_3)
+    attr(out, "redraws") <- redraws
+    out
 }
 ```
 
@@ -94,30 +101,34 @@ fit_group_lasso <- function(d){
 3. fusion
 ```{r}
 
-fit_fusion <- function(d){
-    # apply the smurf format penalties
+fit_fusion <- function(d, max_tries = 5){
     form <- Y ~ p(X_1, pen = "gflasso") + p(X_2, pen = "gflasso") + p(X_3, pen = "gflasso")
-    
-    # run in parallel with callr to speed up on 10 cores
-    cv <- callr::r(function(form, train_df, seed) {
-        library(smurf)
-        set.seed(seed) # don't know if this is needed?
-        glmsmurf(
-        formula = form,
-        family = gaussian(),
-        data = train_df,
-        pen.weights = "stand",
-        lambda = "cv1se.mse",
-        control = list(k = 10, # set folds to 10
-                        reest = FALSE, # don't reestimate coefficients, use penalized
-                        ncores = 10) # Forks safely outside Positron
-        )
-    },
-    args = list(form = form, train_df = d$train_df, seed = 17) # provide arguments to function
-    )
 
-    # return coefficients, yhat, and alpha converted coefficients
-    list(b = coef(cv), yhat = as.numeric(predict(cv, newdata = d$test_df, type = "response")), eff = smurf_effects(coef(cv), d$train_df))
+    for (attempt in 1:max_tries) {
+        cv <- tryCatch(
+            callr::r(function(form, train_df, seed) {
+                library(smurf)
+                set.seed(seed) # needed: smurf's fold assignment uses sample() in a fresh R process
+                glmsmurf(formula = form, family = gaussian(), data = train_df,
+                         pen.weights = "stand", lambda = "cv1se.mse",
+                         control = list(k = 10, reest = FALSE, ncores = 10))
+            },
+            args = list(form = form, train_df = d$train_df, seed = 16 + attempt)), # 17, then 18, 19, ...
+            error = function(e) e)
+
+        if (!inherits(cv, "error")) break
+
+        # only retry for the missing-level-in-a-fold error; stop on anything else
+        msg <- paste(conditionMessage(cv),
+                     if (!is.null(cv$parent)) conditionMessage(cv$parent))
+        if (!grepl("levels are missing", msg)) stop(cv)
+    }
+    if (inherits(cv, "error")) stop(cv)
+
+    list(b = coef(cv),
+         yhat = as.numeric(predict(cv, newdata = d$test_df, type = "response")),
+         eff = smurf_effects(coef(cv), d$train_df),
+         retries = attempt - 1)
 }
 
 ```
@@ -201,6 +212,7 @@ score_effects <- function(effects, method, rep, tol = 1e-8){
 }
 
 ```
+
 #### And for my next trick, I'll do it 500 times
 
 ```{r}
@@ -240,7 +252,8 @@ run_time <- system.time(for(i in 1:n_sims){
         # calculate and store mse for this method and iteration
         mse_rows[[length(mse_rows) + 1]] <- data.frame(rep = i, method = m,
                                                        test_mse = mean((d$Y_test - fit$yhat)^2),
-                                                       seconds = unname(tm["elapsed"]))
+                                                       seconds = unname(tm["elapsed"]),
+                                                       fold_retries = if (is.null(fit$retries)) 0 else fit$retries)
         # save effects (mu and alpha for every level of every factor)
         effects[[length(effects)+1]] <- list(rep = i, method = m, mu = eff$mu, alpha=eff$alpha)
         # save X_2 alphas for this iteraiton and matrix fusion of groups for heatmap build
@@ -307,5 +320,174 @@ run_time["elapsed"]
 ```{r}
 
 res <- readRDS("sim1_results.rds")
+
+```
+
+
+## retry because of error
+
+replace fusion fit
+
+```{r}
+
+fit_fusion <- function(d, max_tries = 5, max_socket_tries = 5){
+    form <- Y ~ p(X_1, pen = "gflasso") + p(X_2, pen = "gflasso") + p(X_3, pen = "gflasso")
+    attempt <- 1        # fold attempts: a new seed gives new folds
+    socket_fails <- 0   # port failures: same seed, new random port
+
+    repeat {
+        cv <- tryCatch(
+            callr::r(function(form, train_df, seed) {
+                library(smurf)
+                set.seed(seed) # needed: smurf's fold assignment uses sample() in a fresh R process
+                glmsmurf(formula = form, family = gaussian(), data = train_df,
+                         pen.weights = "stand", lambda = "cv1se.mse",
+                         control = list(k = 10, reest = FALSE, ncores = 10))
+            },
+            args = list(form = form, train_df = d$train_df, seed = 16 + attempt)),
+            error = function(e) e)
+
+        if (!inherits(cv, "error")) break
+
+        msg <- paste(conditionMessage(cv),
+                     if (!is.null(cv$parent)) conditionMessage(cv$parent))
+
+        if (grepl("server socket|cannot be opened", msg) && socket_fails < max_socket_tries) {
+            socket_fails <- socket_fails + 1   # temporary: retry the same seed
+            Sys.sleep(2)
+        } else if (grepl("levels are missing", msg) && attempt < max_tries) {
+            attempt <- attempt + 1             # data-related: retry with new folds
+        } else {
+            stop(cv)                           # anything else: stop and show the error
+        }
+    }
+
+    list(b = coef(cv),
+         yhat = as.numeric(predict(cv, newdata = d$test_df, type = "response")),
+         eff = smurf_effects(coef(cv), d$train_df),
+         retries = attempt - 1)
+}
+
+```
+
+pick up where we left off
+
+```{r}
+
+ck <- readRDS("sim1_checkpoint.rds")
+ck$i                                   # last completed replicate
+results <- ck$results; mse_rows <- ck$mse_rows; effects <- ck$effects
+fuse_count <- ck$fuse_count; .Random.seed <- ck$rng
+
+```
+
+```{r}
+# Run simulation for remaining iterations
+run_time <- system.time(for(i in (ck$i + 1):n_sims){
+
+    # make training data for each iteration
+    training_data <- train_sets[[i]]
+    # make design matrixes and test sets
+    d <- make_design(training_data, testing_data) 
+
+    # loop over the methods under investigation
+    for(m in names(methods)){  
+        # pass the design matrices to fit method functions defined above
+        # time the fits for testing
+        tm <- system.time(fit <- methods[[m]](d)) 
+        # fit <- methods[[m]](d) 
+        # get all alpha effects for fit
+        eff <- if(!is.null(fit$eff)) fit$eff else get_full_effects(fit$b, d$dev_list)
+        # store the results for this method and iteration
+        results[[length(results) + 1]] <- score_effects(eff, m, i, tol)
+        # calculate and store mse for this method and iteration
+        mse_rows[[length(mse_rows) + 1]] <- data.frame(rep = i, method = m,
+                                                       test_mse = mean((d$Y_test - fit$yhat)^2),
+                                                       seconds = unname(tm["elapsed"]),
+                                                       fold_retries = if (is.null(fit$retries)) 0 else fit$retries)
+        # save effects (mu and alpha for every level of every factor)
+        effects[[length(effects)+1]] <- list(rep = i, method = m, mu = eff$mu, alpha=eff$alpha)
+        # save X_2 alphas for this iteraiton and matrix fusion of groups for heatmap build
+        a <- eff$alpha$X_2
+        fuse_count[[m]] <- fuse_count[[m]] + outer(a, a, function(x, y) abs(x-y) < tol)
+    }
+
+    # Checkpoint every 50 replicates and save!
+    if(i %% 50 == 0){
+        saveRDS(list(results = results,
+                     mse_rows = mse_rows,
+                     effects = effects,
+                     fuse_count = fuse_count,
+                     i = i,
+                     rng = .Random.seed),
+                "sim1_checkpoint.rds")
+        message("Checkpoint saved at replicate ", i)
+    }
+})
+
+# Combine all results and matrices for table analysis
+sim_results <- do.call(rbind, results)
+mse_df <- do.call(rbind, mse_rows)
+P_fuse <- lapply(fuse_count, function(M) M/n_sims)
+
+## Save final results once to build from
+saveRDS(list(sim_results = sim_results,
+             mse_df = mse_df,
+             effects = effects,
+             P_fuse = P_fuse,
+             n_sims = n_sims,
+             seed = 17,
+             run_time = run_time,
+             session = sessionInfo()),
+        "sim1_results.rds")
+
+```
+
+
+
+### Let's see if it worked
+
+```{r}
+
+res <- readRDS("sim1_results.rds")
+
+```
+
+
+
+### Table analysis!
+```{r}
+
+sim_results$fusion_sens <- sim_results$correct_fusions / sim_results$n_true_fused
+sim_results$false_fusion_rate <- ifelse(sim_results$n_true_sep >0,
+                                sim_results$false_fusions / sim_results$n_true_sep, NA)
+
+sim_results |>
+    group_by(method, factor) |>
+    summarise(p_selected = mean(selected),
+              mean_groups = mean(n_groups),
+              fusion_sensitivity = mean(fusion_sens),
+              false_fusion_rate = mean(false_fusion_rate, na.rm = TRUE),
+              .groups = "drop")
+
+mse_df |>
+    group_by(method) |>
+    summarise(mean_mse = mean(test_mse),
+              mean_sec = mean(seconds),
+              toal_min = sum(seconds)/60)
+```
+
+```{r}
+
+# every replicate from 1 to 500 is present
+setequal(unique(mse_df$rep), 1:n_sims)
+
+# each replicate has exactly one row per method (no duplicates from the resume)
+all(table(mse_df$rep, mse_df$method) == 1)
+
+# overall counts: 500 reps x 3 methods, and x 3 factors for the metrics
+nrow(mse_df) == n_sims * 3
+nrow(sim_results) == n_sims * 3 * 3
+length(effects) == n_sims * 3
 
 ```
