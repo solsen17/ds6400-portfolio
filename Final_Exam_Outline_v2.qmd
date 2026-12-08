@@ -1,0 +1,151 @@
+load in some libraries first...
+
+```{r}
+library(dplyr)
+
+```
+
+Start by just reading in the data to make sure it really worked...
+
+```{r}
+
+res <- readRDS("sim1_results.rds")
+
+nrow(res$mse_df)
+
+sim_results <- res$sim_results
+mse_df <- res$mse_df
+
+```
+
+Check the normal tables
+```{r}
+
+sim_results$fusion_sens <- sim_results$correct_fusions / sim_results$n_true_fused
+sim_results$false_fusion_rate <- ifelse(sim_results$n_true_sep >0,
+                                sim_results$false_fusions / sim_results$n_true_sep, NA)
+
+sim_results |>
+    group_by(method, factor) |>
+    summarise(p_selected = mean(selected),
+              mean_groups = mean(n_groups),
+              fusion_sensitivity = mean(fusion_sens),
+              false_fusion_rate = mean(false_fusion_rate, na.rm = TRUE),
+              .groups = "drop")
+
+mse_df |>
+    group_by(method) |>
+    summarise(mean_mse = mean(test_mse),
+              mean_sec = mean(seconds),
+              toal_min = sum(seconds)/60)
+```
+
+
+### Intro / Thesis / Abstract
+- What is regularization and why do we do it?
+- Key questions
+    1. Variable Selection
+    2. Category fusion
+- Methods to test
+    1. Lasso
+    2. Group Lasso
+    3. Generalized Fused Lasso
+- What metrics to compare
+    1. Prediction - Mean Squared Error
+    2. Selection - Probability a predictor is selected
+    3. Fusion - Avg # Groups, Sensitivity, Fusion of Target Groups
+- Hint at the conclusion / recommendation
+
+### Data Generation
+- assumptions
+    1. nominal
+    2. random / non-balanced
+- caveats (in a call out box?)
+    1. smurf package needs try except error handling for cross validation
+    2. redraws needed to ensure X_3 > 2 on each level (once again... smurf)
+
+### Model Estimation
+- Linear regression model
+- OLS Estimator (math model)
+
+### Method 1: Lasso
+- callout implementaiton with `glmnet`
+- Parameterization
+    1. weighted deviaiton
+    2. why
+- math of the penalty (l1 norm equation)
+    - possible callout "standardize = TRUE" to help equally penalize factors
+- tuning parameter
+    1. $\lambda_{1se}$ because it's more sparse but still good MSE
+    2. show the plot
+- show the coefficient path
+- example coefficient output
+
+### Method 2: Group Lasso
+- callout implementation with `grpreg`
+- parameterization 
+    - doesn't matter in the shrinkage toward population mean b/c of orthonormalization
+    - we still pass it because it's easy and the coefficients interpret the same way
+- math of the penalty (also from T&G 3.3?)
+    - implementing from T&G equation 3.3 (p 168)
+    - orthonormal groups assumed, but not typical, so we make it happen
+    - helps also balance out penalty across factors
+- tuning parameter
+    - once again, lambda 1se for the reasons above
+    - show the plot
+- show the coefficient path
+- example coefficient output
+
+### Method 3: Generalized Fused Lasso
+- using the smurf package
+    1. reference the paper
+- following the method outlined for nominal in T&G
+    1. weights applied as "stand" to once again balance penalty across factors
+    - claude: "smurf's standardization weights equal the Bondell and Reich (2009) weights suggested by Tutz and Gertheiss (2016) up to a constant multiplicative factor, which is absorbed into $\lambda$."
+- parameterization
+    - all pairs get used and reference cell is the default implementation
+    - default of the smurf and also how they do it in T&G
+    - later we can convert the coefficients to deviaitons to compare them with the other methods and interptet
+- math of the penalty
+    - method from T&G equation 3.4 (p. 171)
+    - weights come from paragraph on p. 172
+        - also reference smurf vignette and paper
+- tuning parameter
+    - lambda 1se because we're consistent
+    - show the plot
+- show a coefficient path??
+- show example coefficient output (and convert to deviations?)
+
+### Simulation
+- "now we put all the methods into a loop and run it"
+- code is split up and reproducible
+- made a point to save checkpoints
+- running in parallel
+- some important things to note again are the redraws because of smurf
+- short pseudocode description and the rest folded
+- simulation parameters / highlights
+    1. N = 500
+    2. test data drawn up top once
+    3. same training data provided to every method
+
+### Results
+- Prediction
+    1. MSE plots
+        - boxplots of each method
+        - line for the OLS estimate (no penalties)
+        - line for the truth
+- Variable selection
+    1. P(selected)
+        - make sure to justify!
+        - table
+        - plot
+    2. analysis
+- Category fusion
+    1. mean groups
+    2. sensitivity
+    3. heatmap
+    4. analysis
+
+### Discuss
+- make a recommendation!
+- tie it all back to something real
