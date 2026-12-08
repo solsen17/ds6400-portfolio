@@ -55,18 +55,24 @@ mse_df |>
     2. Selection - Probability a predictor is selected
     3. Fusion - Avg # Groups, Sensitivity, Fusion of Target Groups
 - Hint at the conclusion / recommendation
+- Key concepts / background
+    - Parameterization: deviation coding justification
+    - Shrinkage / regularization
+    - Sparsity
 
 ### Data Generation
+- model from assignment
 - assumptions
     1. nominal
     2. random / non-balanced
 - caveats (in a call out box?)
     1. smurf package needs try except error handling for cross validation
-    2. redraws needed to ensure X_3 > 2 on each level (once again... smurf)
+    2. redraws needed to ensure X_j > 2 per level (once again... smurf needed it for X_3)
 
 ### Model Estimation
 - Linear regression model
 - OLS Estimator (math model)
+- deviation coded model
 
 ### Method 1: Lasso
 - callout implementaiton with `glmnet`
@@ -77,9 +83,11 @@ mse_df |>
     - possible callout "standardize = TRUE" to help equally penalize factors
 - tuning parameter
     1. $\lambda_{1se}$ because it's more sparse but still good MSE
-    2. show the plot
+    2. Cross validation with 10 folds, no knowledge of truth
+    3. show the plot
 - show the coefficient path
 - example coefficient output
+- what does selection and fusion mean
 
 ### Method 2: Group Lasso
 - callout implementation with `grpreg`
@@ -92,9 +100,11 @@ mse_df |>
     - helps also balance out penalty across factors
 - tuning parameter
     - once again, lambda 1se for the reasons above
+    - Cross validation with 10 folds, no knowledge of truth
     - show the plot
 - show the coefficient path
 - example coefficient output
+- what does selection and fusion mean
 
 ### Method 3: Generalized Fused Lasso
 - using the smurf package
@@ -112,9 +122,11 @@ mse_df |>
         - also reference smurf vignette and paper
 - tuning parameter
     - lambda 1se because we're consistent
+    - Cross validation with 10 folds, no knowledge of truth
     - show the plot
 - show a coefficient path??
 - show example coefficient output (and convert to deviations?)
+- what does selection and fusion mean
 
 ### Simulation
 - "now we put all the methods into a loop and run it"
@@ -127,6 +139,7 @@ mse_df |>
     1. N = 500
     2. test data drawn up top once
     3. same training data provided to every method
+    4. tolerance defined for selected and fused
 
 ### Results
 - Prediction
@@ -148,4 +161,11 @@ mse_df |>
 
 ### Discuss
 - make a recommendation!
+- future work (consider the refit of parameters / relaxed lasso)
 - tie it all back to something real
+- define which one might be best for which goal
+
+
+### Gen AI usage statement
+
+### References
