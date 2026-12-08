@@ -1,7 +1,14 @@
 load in some libraries first...
 
 ```{r}
+#| code-fold: true
+#| warning: false
+#| label: package load
 library(dplyr)
+library(glmnet)
+library(tibble)
+library(gt)
+library(grpreg)
 
 ```
 
@@ -9,7 +16,8 @@ Start by just reading in the data to make sure it really worked...
 
 ```{r}
 
-res <- readRDS("sim1_results.rds")
+#res <- readRDS("sim1_results.rds")
+res <- readRDS("../sim2_results.rds") # both of them match! good sign, it's reproducible
 
 nrow(res$mse_df)
 
@@ -42,69 +50,432 @@ mse_df |>
 
 
 ### Intro / Thesis / Abstract
+
 - What is regularization and why do we do it?
+
+Regularization methods are applied by combining the objective funciton of model estimation with a penalty term or constraint. Some uses of these methods include 
+reducing the model size and protecting against overfitting.
+
+If we include categorical predictors in a regression model, then we have two important considerations to take into account, the parameterization of those predictors and the type of regularization we apply. These decisions specifically affect the interpretability and quality of the resulting model.
+
 - Key questions
-    1. Variable Selection
-    2. Category fusion
+In the exploration that follows, we consider two key questions.
+1. Variable Selection: Can a method correctly identify which categorical predictors matter?
+2. Category fusion" Can a method correctly identify categories that have identical effects?
+
 - Methods to test
-    1. Lasso
-    2. Group Lasso
-    3. Generalized Fused Lasso
-- What metrics to compare
-    1. Prediction - Mean Squared Error
-    2. Selection - Probability a predictor is selected
-    3. Fusion - Avg # Groups, Sensitivity, Fusion of Target Groups
-- Hint at the conclusion / recommendation
+We compare the following methods mathematically and through simulation, in order to understand their behaviors in relation to our key questions.
+1. Lasso
+2. Group Lasso
+3. Generalized Fused Lasso
+
 - Key concepts / background
-    - Parameterization: deviation coding justification
-    - Shrinkage / regularization
-    - Sparsity
+Some additional key concepts to highlight are listed below. 
+- Parameterization: deviation coding justification
+- Shrinkage / regularization
+- Sparsity
+
+- What metrics to compare
+We rely on the following metrics to establish the comparison of our methods.
+1. Prediction - Mean Squared Error
+    - We use the standard measure for how well the model predicts on out of sample data.
+2. Selection - Probability a predictor is selected, meaning any coefficient related to that predictor is not equal to zero
+3. Fusion - Avg # Groups, Sensitivity, Fusion of Target Groups
+    - meaning any two coefficients share the same value
+[callout] for our selection and fusion criteria, we set a mathematical tolerance to address the computer's rounding
+
+- Hint at the conclusion / recommendation
 
 ### Data Generation
-- model from assignment
-- assumptions
-    1. nominal
-    2. random / non-balanced
+
+The data generation model has been defined as follows. It is a standard linear regression model with 3 categorical variables, $X_1$, $X_2$, and $X_3$. We generate datasets with $N=200$ observations according to the following specifications:
+
+| Variable | Levels |
+|----------|--------|
+| $X_1$    | 3      |
+| $X_2$    | 10     |
+| $X_3$    | 20     |
+
+$$Y = 0.5\,I_{(X_2 \in \{1\})} + 1\,I_{(X_2 \in \{2,3\})} +1.75\,I_{(X_2 \in \{4,5,6\})}+2.75\,I_{(X_2 \in \{7,8,9,10\})} + \epsilon\qquad \epsilon \sim N(0,1)$$
+
+We sample each categorical predictor, $X_j$, from a discrete uniform distribution over the predictor's levels $r$, which span $1, ..., k_{j}$, and each level has probability $1/k_j$. The samples are independent and random, and the counts vary between simulated datasets.
+
 - caveats (in a call out box?)
     1. smurf package needs try except error handling for cross validation
     2. redraws needed to ensure X_j > 2 per level (once again... smurf needed it for X_3)
 
+::: {.callout-note}
+Due to the implementation of the `smurf` package for the Generalized Fused Lasso method, we make one minor adjustment when implementing the data generation function in `R`. The `smurf` package requires that every level of every categorical predictor be represented in the sample dataset that is used for model estimation, and that more than two values exist at each level for cross validation folds to be used. In our case, this means that there are very rare cases where $X_3$ may not have all levels represented in a given sample.
+
+To account for this, we implement a redraw rule in the data generation function which requires that a dataset is redrawn if any level of our categorical predictors does not have at least 2 observations. (put this in notation). In our experiments, the redraws happened 2 times for 500 simulations.
+:::
+
+Our data generation function may be viewed below. We define it now for use later in our simulation steps. As below, most code throughout the document will be folded for readibility, but may be expanded for the reader to view as desired.
+
+```{r}
+#| code-fold: true
+#| label: generate-data
+
+# Generate data for 'n' observations, redrawing until every factor level appears at least twice
+generate_data <- function(n = 200){
+
+    redraws <- 0 # count datasets discarded for an empty level
+
+    repeat {
+        # generate categorical variables for dataset
+        # add prob = c(p, p, p) to adjust group representation
+        X_1 <- factor(sample(1:3,  n, replace = TRUE), levels = 1:3)
+        X_2 <- factor(sample(1:10, n, replace = TRUE), levels = 1:10)
+        X_3 <- factor(sample(1:20, n, replace = TRUE), levels = 1:20)
+
+        # keep the draw only if every level of every factor has at least two observations
+        if (all(sapply(list(X_1, X_2, X_3), function(f) all(table(f) >= 2)))) break
+        redraws <- redraws + 1
+    }
+
+    # generate outcome variable based on X_2 values plus random noise
+    Y <- ifelse(X_2 == 1, 0.5,
+         ifelse(X_2 %in% 2:3, 1,
+         ifelse(X_2 %in% 4:6, 1.75, 2.75))) + rnorm(n)
+
+    # combine data to one data frame, record redraws, and return
+    out <- data.frame(Y, X_1, X_2, X_3)
+    attr(out, "redraws") <- redraws
+    out
+}
+```
+Below, we can view a sample of the dataset we have generated. We set a random seed in the code here for reproducibility.
+
+```{r}
+#| code-fold: true
+#| label: view-sample
+
+# Set a seed for reproducibility
+set.seed(17)
+
+sample_data <- generate_data()
+head(sample_data) |> 
+    gt() |> 
+    cols_label(
+        Y = md("$Y$"),
+        X_1 = md("$X_1$"),
+        X_2 = md("$X_2$"),
+        X_3 = md("$X_3$"),
+    )
+```
+
+A quick visualization of the three categorical variables may also help demonstrate the data generation model for the remainder of the exploration.
+
+```{r}
+#| code-fold: true
+#| label: view-sample-predictors
+#| fig-width: 9
+#| fig-height: 4.5
+
+yl <- range(sample_data$Y)
+
+# mar = c(bottom, left, top, right) for EACH plot
+# oma = c(bottom, left, top, right) for the OUTER figure
+par(
+  mfrow = c(1, 3),
+  mar = c(4.2, 2.5, 1.5, 1.0), 
+  oma = c(0, 2.5, 3.0, 0)
+)
+
+# Plot 1 (Keep y-axis tick numbers)
+plot(Y ~ X_1, data = sample_data, xlab = expression(italic(X)[1]), ylab = "", ylim = yl)
+
+# Plot 2 (Hide y-axis tick numbers with yaxt = "n")
+plot(Y ~ X_2, data = sample_data, xlab = expression(italic(X)[2]), ylab = "", ylim = yl, yaxt = "n")
+
+# Plot 3 (Hide y-axis tick numbers with yaxt = "n")
+plot(Y ~ X_3, data = sample_data, xlab = expression(italic(X)[3]), ylab = "", ylim = yl, yaxt = "n")
+
+# Add shared Y-axis label and shared top title in the outer margin
+mtext(expression(italic(Y)), side = 2, outer = TRUE, line = 0.8, cex = 1.1)
+mtext(expression("Categorical Predictors of" ~ italic(Y)), side = 3, outer = TRUE, line = 1.0, cex = 1.3, font = 2)
+```
+
+In the visualization, we can observe the relationship we defined between $X_2$ and $Y$, while there is no relationship between $X_1$ or $X_3$ and $Y$. This will be important to keep in mind as we progress through our exploration and consider how we expect each predictor to be handled in relation to variable selection and category fusion.
+
+::: {.callout-note}
+
+Importantly, for the exploration that follows and the methods that are in consideration, we assume that these groups are nominal, not ordinal, which affects the selection and implementation of our Generalized Fused Lasso specifically. 
+
+:::
+
 ### Model Estimation
 - Linear regression model
+
+In this exploration we use a linear regression model with strictly additive terms. We have not introduced interatcions or non-linearity to the process. While these are important decisions to make in model fitting generally, they do not specifically advance the exploration of our two key questions here.
+
+The model is shown below, where y is our predicted continuous outcome, and we have the three categorical predictors each with kj levels defined from the data generation function.
+
+*** insert the latex math for the model here ***
+$$
+Y_i = \mu + \sum_{j=1}^{3}\sum_{r=1}^{k_j} \alpha_{jr}\, I(X_{ij} = r) + \varepsilon_i,
+\qquad
+\varepsilon_i \overset{\text{iid}}{\sim} \mathcal{N}(0, \sigma^2),
+\qquad i = 1, \dots, n
+$$
+
+where:
+
+- $Y_i$: the continuous outcome for observation $i$
+- $X_{ij}$: the level of categorical predictor $X_j$ for observation $i$, taking values $r \in \{1, \dots, k_j\}$, with $k_1 = 3$, $k_2 = 10$, $k_3 = 20$
+- $I(X_{ij} = r)$: an indicator equal to 1 if observation $i$ is at level $r$ of $X_j$, and 0 otherwise
+- $\mu$: the intercept
+- $\alpha_{jr}$: the effect of level $r$ of predictor $X_j$, relative to $\mu$
+- $\varepsilon_i$: the error term, independent with constant variance $\sigma^2$
+
+As written, the model has $1 + 3 + 10 + 20 = 34$ parameters, but only $31$ are identifiable, because each observation falls in exactly one level of each factor. We therefore impose one constraint per factor, and the constraint we choose determines what $\mu$ and $\alpha_{jr}$ mean. Two common choices are
+
+$$
+\text{Reference cell parameterization: } \alpha_{j1} = 0,
+\newline
+\text{Weighted deviation parameterization: } \sum_{r=1}^{k_j} \hat w_{jr}\,\alpha_{jr} = 0, \quad \hat w_{jr} = \frac{n_{jr}}{n}.
+$$
+
+Under reference coding, $\mu$ is the expected outcome when every predictor is at its first level. Under weighted deviation coding, $\mu$ is the sample-weighted mean outcome. The choice does not change the OLS fitted values. Once we add a penalty, however, it changes what the coefficients are shrunk toward, so we highlight this decision in the lasso section.
+
 - OLS Estimator (math model)
-- deviation coded model
+In order to estimate the coefficients for our model, we will apply the Ordinary least Squares objective function, which minimizes the sum of squared residuals in order to find the optimal vector of coefficients.
+
+
+*** put OLS in terms of the model statement ***
+
+$$
+(\hat\mu, \hat{\boldsymbol\alpha}) = \underset{\mu,\, \boldsymbol\alpha}{\arg\min}\ \sum_{i=1}^{n} \left( Y_i - \mu - \sum_{j=1}^{3}\sum_{r=1}^{k_j} \alpha_{jr}\, I(X_{ij} = r) \right)^2
+$$
+
+Because the indicators for each factor sum to one, this objective has no unique minimizer until we impose one constraint per factor. Once the parameterization is chosen, each factor contributes $k_j - 1$ coded columns, and the objective can be written in matrix form as
+
+$$
+(\hat\mu, \hat{\boldsymbol\alpha}) = \underset{\mu,\, \boldsymbol\alpha}{\arg\min}\ \big\|\mathbf{Y} - \mu\mathbf{1}_n - \mathbf{X}\boldsymbol\alpha\big\|_2^2
+$$
+
+where:
+
+- $\mathbf{Y}$: the $n \times 1$ outcome vector
+- $\mathbf{1}_n$: a vector of ones of length $n$
+- $\mathbf{X}$: the $n \times 30$ coded design matrix, with $(3-1) + (10-1) + (20-1) = 30$ columns
+- $\boldsymbol\alpha$: the $30 \times 1$ vector of level effects
+
+Writing $\mathbf{Z} = [\,\mathbf{1}_n \;\; \mathbf{X}\,]$ and $\boldsymbol\theta = (\mu, \boldsymbol\alpha^\top)^\top$, OLS has the closed-form solution
+
+$$
+\hat{\boldsymbol\theta}_{\text{OLS}} = \left(\mathbf{Z}^\top \mathbf{Z}\right)^{-1} \mathbf{Z}^\top \mathbf{Y}
+$$
+
+
+- deviation coded model? (save for lasso section)
 
 ### Method 1: Lasso
+
 - callout implementaiton with `glmnet`
+
+The first method of regularization we will explore is the usual Lasso, which stands for Least Absolute Shrinkage and Selection Operator. We will implement it with the `glmnet` package.
+
+- math of the penalty (l1 norm equation)
+    - possible callout "standardize = TRUE" to help equally penalize factors
+
+In order to estimate our coefficient vector with the lasso, we add an $L_1$ penalty term to our objective function. The resulting objective function with penalty is 
+
+*** math formula ***
+
+$$
+(\hat\mu, \hat{\boldsymbol\alpha})_{\text{lasso}} = \underset{\mu,\, \boldsymbol\alpha}{\arg\min}\ \frac{1}{2n}\big\|\mathbf{Y} - \mu\mathbf{1}_n - \mathbf{X}\boldsymbol\alpha\big\|_2^2 + \lambda \|\boldsymbol\alpha\|_1,
+\qquad
+\|\boldsymbol\alpha\|_1 = \sum_{j=1}^{3}\sum_{r=2}^{k_j} |\alpha_{jr}|
+$$
+
+$\lambda \ge 0$ is the tuning parameter for the penalty, and it penalizes large coefficients.
+
+- As $\lambda \to 0$, $\hat{\boldsymbol\alpha}_{\text{lasso}} \to \hat{\boldsymbol\alpha}_{\text{OLS}}$
+- As $\lambda \to \infty$, $\hat{\boldsymbol\alpha}_{\text{lasso}} \to \mathbf{0}_{30}$ and $\hat\mu \to \bar{Y}$
+
+The lasso is designed for variable selection. Because we're using the $L_1$ norm, and it's non differentiable at zero, we have some key qualities.
+1. Variable selection is performed, because individual coefficients may be set to zero.
+2. There is no closed form solution, so we complete iterative updates by one coefficient at a time, cycling through predictors until convergence. This process is coordinate descent.
+
+Notably, in our set-up with GLMNET, the intercept is not penalized, and the $1/2n$ is scaling that is absorbed by the lambda term.  So what the intercept means is pretty important. That is where our parameterization comes in.
+
+::: {.callout-note}
+
+We are implementing the lasso with the `glmnet` package, which has a default `standardize = TRUE` parameter. This argument standardizes our categorical variables before the penalty is applied, which is equivalent to the weighted penalty
+$$
+\lambda \sum_{j=1}^{3}\sum_{r=2}^{k_j} s_{jr}\,|\alpha_{jr}|,
+$$
+where $s_{jr}$ is the standard deviation of the column for level $r$ of $X_j$.
+
+Since our example specifically has different levels (3 for X_1 and 20 for X_3), each $X_3$ coefficient would need more evidence to enter the model without standardization, simply because it has more levels. The standardizaitno removes the disadvantage for each coefficient, but given the number of levels, $X_3$ still has higher chance of a false selection. 
+
+:::
+
 - Parameterization
     1. weighted deviaiton
     2. why
-- math of the penalty (l1 norm equation)
-    - possible callout "standardize = TRUE" to help equally penalize factors
+
+As mentioned previously, the combination of regularization and parameterization affects the mdoel estimation, and in this case particularly the type of variable selection, shrinkage, and fusion that we can achieve. We can think of the penalty as pushing our solutions toward the zero vector with increasing lambda values.
+
+We noted that our intercept is not penalized, so really we're pushing our solutions toward that intercept. What does that mean? Well, in many cases, the default is a reference cell coding, where the intercept represents an arbitrarily chosen level as the baseline level for each predictor. Glmnet for example defaults to level 1 for each of our predictors. We mentioned this in the model estimation section.
+
+We know that's meaningless, and there are many real world cases where we don't have a clear reference group or control group, so it doesn't make a lot of sense generally to shrink toward this value.
+
+Instead, we can choose a parameterization that deliberately pushes our coefficient vector toward a population mean across the predictors. The weighted deviaiton parameterization offers a few things
+1. categories are fused with the population mean rather than with a reference level when the coefficients are shrunk to zero
+2. variables are selected if all coefficients are zero
+3. Maybe important, though not the central focus here, the interpretation of coefficients is in relation to the population mean instead of to an arbitrary reference.
+
+For a full explanation of this parameterization and the math behind it, the readers may view the supplemental material on weighted average deviation.
+
+*** [write up weighted average devaition on a separate thing] ***
+- actually maybe put it here so then we also have the deviations coding available for the vis below
+- this is how you reparameterize the design matrix
+
+```{r}
+#| code-fold: true
+#| label: dev-param
+
+# Calculate contrasts for deviation parameterization
+# pop_contrasts command calculates the weights and places them within a matrix that represents the mapping from the categories to the derived features.
+pop_contrasts <- function(x) {
+    w = table(x) |> proportions()
+    k <- length(w)
+    C <- diag(k)[, -1, drop = FALSE] 
+    C[1, ] <- -w[-1] / w[1]
+    colnames(C) <- levels(x)[-1]
+    C
+}
+
+# Apply the population contrasts to each of the predictors
+dev_list <- list(
+    X_1 = pop_contrasts(sample_data$X_1),
+    X_2 = pop_contrasts(sample_data$X_2),
+    X_3 = pop_contrasts(sample_data$X_3)
+)
+
+# Reparameterize the design matrix
+X_dev <- model.matrix(~ X_1 + X_2 + X_3, data = sample_data, contrasts.arg = dev_list)
+
+# Drop the intercept column, because glmnet fits one itself
+X_glmnet <- X_dev[, -1]
+Y <- sample_data$Y
+
+```
+
 - tuning parameter
     1. $\lambda_{1se}$ because it's more sparse but still good MSE
     2. Cross validation with 10 folds, no knowledge of truth
     3. show the plot
+
+The next important decision for us to make is the actual penalty value. We elect to find this value through 10-fold cross validation. This requires no knowledge of the underlying model, but instead allows us to work to minimize the MSE of our resulting model as we adjust the lambda value.
+
+Importantly, we also then have a lot of lambda values to choose from. In this exploration we choose the lambda value associated with an MSE of 1 standard error above the lambda value that minimizes the MSE. This selection of lambda produces fewer parameters, which gets us a more sparse model, while retaining most of the predictive accuracy. Since we are trying to assess variable selection of these methods, we find this to be a convincing choice.
+
+We can see this in the visual and the number of parameters dropped below.
+
+```{r}
+#| code-fold: true
+#| label: lasso-cv
+
+# Fit with cv for the lasso, 10 folds
+cv <- cv.glmnet(X_glmnet, Y, alpha = 1, nfolds = 10)
+
+# update this to be mo betta
+plot(cv$glmnet.fit, xvar = "lambda", label = TRUE)
+abline(v = -log(cv$lambda.1se), lty = 2)
+text(x=-log(cv$lambda.1se), y=2, srt=90, '$lambda_{1se}$')
+abline(v = -log(cv$lambda.min), lty = 2)
+text(x=-log(cv$lambda.min), y=2, srt=90, '$lambda_{min}$')
+
+# Show the lambda values and associated number of parameters for each
+# update this to show mo betta
+tibble(
+  `lambda.min` = round(cv$lambda.min, 4),
+  `lambda.1se` = round(cv$lambda.1se, 4)
+) |>
+  gt() |>
+  cols_label(
+    lambda.min = md("$\\lambda_{min}$"),
+    lambda.1se = md("$\\lambda_{1se}$")
+  )
+
+```
+
 - show the coefficient path
+
+you can also see how the coefficients are entering the model through the coefficient path graph above.
+
 - example coefficient output
+
+And finally an example of the coefficient output.
+
 - what does selection and fusion mean
+
+In this example, we will briefly recall our definitions of selection and fusion.
+1. variable is selected if any of it's coefficients are nonzero
+2. a category is fused with the population mean (intercept) if it's coefficient is set so zero. We can't get true pairwise fusion of categories here, but only fusion through the population mean.
+
+The issue with variable selection here is a motivation for the Group Lasso that follows.
 
 ### Method 2: Group Lasso
 - callout implementation with `grpreg`
-- parameterization 
-    - doesn't matter in the shrinkage toward population mean b/c of orthonormalization
-    - we still pass it because it's easy and the coefficients interpret the same way
+
+The Group Lasso is our second method in question. As stated, it is an evolution of the Lasso that is specifically designed for better variable selection of categorical variables with multiple levels. Because the groups are defined a priori in this situation, for example our 3 categorical variables, we can penalize the full set of group coefficients instead of individual coefficients. We're still pushing toward zero with the penalty.
+
 - math of the penalty (also from T&G 3.3?)
     - implementing from T&G equation 3.3 (p 168)
     - orthonormal groups assumed, but not typical, so we make it happen
     - helps also balance out penalty across factors
+
+The group lassso was initially defined with the penalty of 3.2 of T&G, but that assumes that the design matrices for the groups $X_j$ are orthonormal, which is rarely fulfiled. So instead, with the help of the `grpreg` package we're using in R, we obtain an orthonormal problem with a generalized penalty (3.3) of T&G.
+
+*** insert the math for what each penalty looks like ***
+
+- also include the math the gram matrix to make things groupwise standardized [supplemental page?]
+
+We get a few benefits from this
+1. our predictors are gruopwise standardized, so the penalty term is more balanced across our predictors regardless of group size
+2. the parameterization decision no longer is required in terms of penalization, but we can still provide our parameterized design matrix to the problem. it's convenient and our estimated coefficients will be interpteded the same way.
+
+- parameterization 
+    - doesn't matter in the shrinkage toward population mean b/c of orthonormalization
+    - we still pass it because it's easy and the coefficients interpret the same way
+
 - tuning parameter
     - once again, lambda 1se for the reasons above
     - Cross validation with 10 folds, no knowledge of truth
     - show the plot
+
+```{r}
+#| code-fold: true
+#| label: grlasso-cv
+## repeat model fit and plot from above
+# get groups from X_dev
+grp <- attr(X_dev, "assign")
+cv <- cv.grpreg(X_dev, Y, group = grp, penalty = "grLasso", nfolds = 10)
+# compute lambda.1se the way glmnet does
+i_min <- cv$min
+lambda_1se <- max(cv$lambda[cv$cve <= cv$cve[i_min] + cv$cvse[i_min]])
+list(b = coef(cv, lambda = lambda_1se), lambda = lambda_1se)
+
+## make the plots and tables to match what's above
+# verify why intercept shows twice, when it shouldn't
+
+```
+
 - show the coefficient path
+You can see that the coefficients enter and leave through the model as a group, different from how that worked in the Lasso
+
 - example coefficient output
+The example coefficient output for lambda 1se also shows us something different.
+
 - what does selection and fusion mean
+
+Let's recall again that a variable is selected if any of its coefficients are nonzero, and a category is fused with the population mean (intercept) and any other category that is also zero when that coefficient in question is set to zero. (consider using math notation to expres this). So now we can see that the group lasso has completed variable selection according to our desired method, but that illusive fusion is still not very well defined or achieved here.
+
+Hence, the development of the Generalized Fused Lasso, which we'll cover next.
 
 ### Method 3: Generalized Fused Lasso
 - using the smurf package
@@ -113,7 +484,7 @@ mse_df |>
     1. weights applied as "stand" to once again balance penalty across factors
     - claude: "smurf's standardization weights equal the Bondell and Reich (2009) weights suggested by Tutz and Gertheiss (2016) up to a constant multiplicative factor, which is absorbed into $\lambda$."
 - parameterization
-    - all pairs get used and reference cell is the default implementation
+    - all pairs get used and every level has it's own column, no reference (effectively cell means coding?)
     - default of the smurf and also how they do it in T&G
     - later we can convert the coefficients to deviaitons to compare them with the other methods and interptet
 - math of the penalty

@@ -45,6 +45,7 @@ book:
       - "07_Explainer.qmd"
     - part: "Final Exam"
       chapters:
+      - "Final_Exam_Outline_v2.qmd"
       - "Final_Exam_Draft.qmd"
       - "Data_generation.qmd"
       - "Parameterization_Testing.qmd"
