@@ -56,7 +56,7 @@ generate_data <- function(n = 200){
 
 **Calculate contrasts for deviation parameterization**
 
-The `pop_contrasts` command calculates the weights and places them within a matrix that represents the mapping from the categories to the derived features. Used from course notes: https://tgstewart.cloud/ipm/interactions.html#key-implementation-detail-deviation-from-the-population-mean-parameterization
+The `pop_contrasts` command calculates the weights and places them within a contrasts matrix that represents the mapping from the categories to the derived features. Used from course notes: https://tgstewart.cloud/ipm/interactions.html#key-implementation-detail-deviation-from-the-population-mean-parameterization
 
 ```{r}
 
@@ -101,7 +101,7 @@ make_design <- function(training_data, testing_data, form = ~ X_1 + X_2 + X_3){
 
 **Lasso method**
 
-Using `glmnet`
+Using `glmnet` with cross validation, 10 folds.
 
 ```{r}
 fit_lasso <- function(d, s = "lambda.1se"){
@@ -112,7 +112,7 @@ fit_lasso <- function(d, s = "lambda.1se"){
 
 **Group Lasso method**
 
-Using `grpreg`
+Using `grpreg` with cross validation, 10 folds.
 
 ```{r}
 fit_group_lasso <- function(d){
@@ -127,7 +127,7 @@ fit_group_lasso <- function(d){
 
 **Fusion method**
 
-Using `smurf`. Parallelization is done with the `callr` package to allow for speed up of the cross validation process. Error handling is implemented to retry individual cross validation folds where the randomization of folds produced datasets that caused errors. 
+Using `smurf` with cross validation, 10 folds. Parallelization is done with the `callr` package to allow for speed up of the cross validation process. Error handling is implemented to retry individual cross validation folds where the randomization of folds produced datasets that caused errors. 
 
 ```{r}
 
@@ -148,6 +148,7 @@ fit_fusion <- function(d, max_tries = 5, max_socket_tries = 5){
             args = list(form = form, train_df = d$train_df, seed = 16 + attempt)),
             error = function(e) e)
 
+        # Handle the various errors that have presented in testing
         if (!inherits(cv, "error")) break
 
         msg <- paste(conditionMessage(cv),
@@ -172,9 +173,10 @@ fit_fusion <- function(d, max_tries = 5, max_socket_tries = 5){
 ```
 
 
-**Convert smurf effects just in case we want to compare effects later**
+**Convert smurf effects for comparison with other methods**
 ```{r}
 
+# take coefficient vector and original dataset
 smurf_effects <- function(b, df, facs = c("X_1", "X_2", "X_3")){
     alpha <- lapply(facs, function(f){
         lv <- levels(df[[f]]); p <- as.numeric(proportions(table(df[[f]])))
@@ -191,9 +193,7 @@ smurf_effects <- function(b, df, facs = c("X_1", "X_2", "X_3")){
 
 ```
 
-
 **Recover full effects vector for Lasso and Group Lasso methods**
-
 ```{r}
 
 # Take in the coefficient vector and contrasts
@@ -213,10 +213,11 @@ get_full_effects <- function(b, contr_list){
 
 **Compute summary metrics**
 
+Uses tolerance level of $1e-8$ instead of exact zero for comparisons.
+
 ```{r}
 
 compute_metrics <- function(a, truth, tol = 1e-8){
-
   pairs <- combn(length(a), 2) # get every pair of levels as matrix
   fused_hat <- abs(a[pairs[1, ]] - a[pairs[2, ]]) < tol # check each coefficient against another with tolerance for floating
   fused_truth <- truth[pairs[1, ]] == truth[pairs[2, ]] # check levels against truth groups
@@ -232,7 +233,7 @@ compute_metrics <- function(a, truth, tol = 1e-8){
 
 ```
 
-**Remember to define the true groups for metrics**
+**Define the true groups for metrics**
 ```{r}
 true_groups <- list(X_1 = rep(1, 3),
                     X_2 = c(1, 2, 2, 3, 3, 3, 4, 4, 4, 4),
@@ -252,13 +253,11 @@ score_effects <- function(effects, method, rep, tol = 1e-8){
 ```
 
 ## Run the Simulation
-
 ```{r}
 
-# SIMULATION TIME
 set.seed(17) # because 17 is the best number
 tol <- 1e-8 # because sometimes computers can't do zero that well
-n_sims <- 500 # change this unless you want it to go for a while
+n_sims <- 500 # change this if you're testing and you don't want it to go for a while
 methods <- list(lasso = fit_lasso, group_lasso = fit_group_lasso, fusion = fit_fusion) # these are the methods we're testing and making stats for (also the functions are defined above)
 
 testing_data <- generate_data(1000) # keep this outside the loop to test consistently
@@ -267,7 +266,7 @@ train_sets <- replicate(n_sims, generate_data(200), simplify = FALSE) # generate
 results <- list() # save the selection and fusion metrics
 mse_rows <- list() # save the MSEs
 effects <- list() # save the effects in case we want to vis
-fuse_count <- lapply(methods, function(m) matrix(0, 10, 10)) # save x2 fusions to heatmap later
+fuse_count <- lapply(methods, function(m) matrix(0, 10, 10)) # save X_2 fusions to heatmap later
 
 # Run simulation for n iterations
 run_time <- system.time(for(i in 1:n_sims){
@@ -282,7 +281,7 @@ run_time <- system.time(for(i in 1:n_sims){
         # pass the design matrices to fit method functions defined above
         # time the fits for testing
         tm <- system.time(fit <- methods[[m]](d)) 
-        # fit <- methods[[m]](d) 
+        # fit <- methods[[m]](d) # use this if not doing the timing tests
         # get all alpha effects for fit
         eff <- if(!is.null(fit$eff)) fit$eff else get_full_effects(fit$b, d$dev_list)
         # store the results for this method and iteration
