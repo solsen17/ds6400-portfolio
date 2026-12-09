@@ -1,5 +1,14 @@
 Simulation code
 
+
+::: {.callout-note}
+
+The loop is wrapped in a timing call and has checkpoints built in. These were used to assist with the parallelization and saving of results through simulations that may have resulted in errors. The final simulation data presented below ran without any breaks or resuming froma checkpoint.
+
+:::
+
+
+
 ## Load packages needed
 ```{r}
 library(grpreg)

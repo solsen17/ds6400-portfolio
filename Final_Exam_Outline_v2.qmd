@@ -1,92 +1,34 @@
-load in some libraries first...
+# Final Exam
 
-```{r}
-#| code-fold: true
-#| warning: false
-#| label: package load
-library(dplyr)
-library(glmnet)
-library(tibble)
-library(gt)
-library(grpreg)
+## Introduction
 
-```
-
-Start by just reading in the data to make sure it really worked...
-
-```{r}
-
-#res <- readRDS("sim1_results.rds")
-res <- readRDS("../sim2_results.rds") # both of them match! good sign, it's reproducible
-
-nrow(res$mse_df)
-
-sim_results <- res$sim_results
-mse_df <- res$mse_df
-
-```
-
-Check the normal tables
-```{r}
-
-sim_results$fusion_sens <- sim_results$correct_fusions / sim_results$n_true_fused
-sim_results$false_fusion_rate <- ifelse(sim_results$n_true_sep >0,
-                                sim_results$false_fusions / sim_results$n_true_sep, NA)
-
-sim_results |>
-    group_by(method, factor) |>
-    summarise(p_selected = mean(selected),
-              mean_groups = mean(n_groups),
-              fusion_sensitivity = mean(fusion_sens),
-              false_fusion_rate = mean(false_fusion_rate, na.rm = TRUE),
-              .groups = "drop")
-
-mse_df |>
-    group_by(method) |>
-    summarise(mean_mse = mean(test_mse),
-              mean_sec = mean(seconds),
-              toal_min = sum(seconds)/60)
-```
-
-
-### Intro / Thesis / Abstract
-
-- What is regularization and why do we do it?
-
-Regularization methods are applied by combining the objective funciton of model estimation with a penalty term or constraint. Some uses of these methods include 
+Regularization methods are applied by combining the objective funciton for model estimation with a penalty term or constraint. Some uses of these methods include 
 reducing the model size and protecting against overfitting.
 
 If we include categorical predictors in a regression model, then we have two important considerations to take into account, the parameterization of those predictors and the type of regularization we apply. These decisions specifically affect the interpretability and quality of the resulting model.
 
-- Key questions
+### Key questions
 In the exploration that follows, we consider two key questions.
-1. Variable Selection: Can a method correctly identify which categorical predictors matter?
-2. Category fusion" Can a method correctly identify categories that have identical effects?
 
-- Methods to test
+1. Variable Selection: Can a method correctly identify which categorical predictors matter?
+2. Category fusion: Can a method correctly identify categories that have identical effects?
+
+We will consider a variable to be selected if any of its associated level effects are greater than zero. Similarly, we will consider a category to be fused with another if the difference between their level effects is zero.
+
+### Methods to test
 We compare the following methods mathematically and through simulation, in order to understand their behaviors in relation to our key questions.
+
 1. Lasso
 2. Group Lasso
 3. Generalized Fused Lasso
 
-- Key concepts / background
-Some additional key concepts to highlight are listed below. 
-- Parameterization: deviation coding justification
-- Shrinkage / regularization
-- Sparsity
+The source we reference for the building the Group Lasso and Generalized Fused Lasso is Tutz, G., & Gertheiss, J. (2016). “Regularized Regression for Categorical Data.” Statistical Modelling.
 
-- What metrics to compare
-We rely on the following metrics to establish the comparison of our methods.
-1. Prediction - Mean Squared Error
-    - We use the standard measure for how well the model predicts on out of sample data.
-2. Selection - Probability a predictor is selected, meaning any coefficient related to that predictor is not equal to zero
-3. Fusion - Avg # Groups, Sensitivity, Fusion of Target Groups
-    - meaning any two coefficients share the same value
-[callout] for our selection and fusion criteria, we set a mathematical tolerance to address the computer's rounding
+### Recommendation
 
-- Hint at the conclusion / recommendation
+Based on our exploration of the methods and verified through the simulation, we observe that the Generalized Fused Lasso is the method that is able to answer 'Yes' to both of the key questions of variable selection and category fusion. We recommend using this method for applications where these considerations are of primary concern.
 
-### Data Generation
+## Data Generation
 
 The data generation model has been defined as follows. It is a standard linear regression model with 3 categorical variables, $X_1$, $X_2$, and $X_3$. We generate datasets with $N=200$ observations according to the following specifications:
 
@@ -98,62 +40,50 @@ The data generation model has been defined as follows. It is a standard linear r
 
 $$Y = 0.5\,I_{(X_2 \in \{1\})} + 1\,I_{(X_2 \in \{2,3\})} +1.75\,I_{(X_2 \in \{4,5,6\})}+2.75\,I_{(X_2 \in \{7,8,9,10\})} + \epsilon\qquad \epsilon \sim N(0,1)$$
 
-We sample each categorical predictor, $X_j$, from a discrete uniform distribution over the predictor's levels $r$, which span $1, ..., k_{j}$, and each level has probability $1/k_j$. The samples are independent and random, and the counts vary between simulated datasets.
-
-- caveats (in a call out box?)
-    1. smurf package needs try except error handling for cross validation
-    2. redraws needed to ensure X_j > 2 per level (once again... smurf needed it for X_3)
+We sample each categorical predictor, $X_j$, from a discrete uniform distribution over the predictor's levels $r$, which span $1, ..., k_{j}$, so each level has probability $\frac{1}{k_j}$. The samples are independent and random, and the counts vary between simulated datasets.
 
 ::: {.callout-note}
-Due to the implementation of the `smurf` package for the Generalized Fused Lasso method, we make one minor adjustment when implementing the data generation function in `R`. The `smurf` package requires that every level of every categorical predictor be represented in the sample dataset that is used for model estimation, and that more than two values exist at each level for cross validation folds to be used. In our case, this means that there are very rare cases where $X_3$ may not have all levels represented in a given sample.
+Due to our use of the `smurf` package for the Generalized Fused Lasso method, we make one minor adjustment when implementing the data generation function in `R`. The `smurf` package requires that every level of every categorical predictor be represented in the sample dataset that is used for model estimation. Further, when running cross validation, it requires that every fold have every level of the categorical predictors represented. In our case, we can see that there are very rare cases where $X_3$ may not have all levels represtented in a given sample.
 
-To account for this, we implement a redraw rule in the data generation function which requires that a dataset is redrawn if any level of our categorical predictors does not have at least 2 observations. (put this in notation). In our experiments, the redraws happened 2 times for 500 simulations.
+To account for this, we implement a redraw rule in the data generation function which requires that a dataset is redrawn if any level of our categorical predictors does not have at least 2 observations. In our experiments, we encountered two redraws across 500 simulations. We later implement additional error handling in the cross validation step to ensure that the fitting runs without error.
 :::
 
-Our data generation function may be viewed below. We define it now for use later in our simulation steps. As below, most code throughout the document will be folded for readibility, but may be expanded for the reader to view as desired.
+The code for the data generation function and all other parts of the simulation may be viewed on the [Simulation Code](Simulation_Support.qmd#data-generation-function) page. As below, most code throughout the document will be folded for readibility, but may be expanded for the reader to view as desired. Here we also load required packages and set a random seed for reproducibility.
 
 ```{r}
 #| code-fold: true
-#| label: generate-data
+#| warning: false
+#| label: package load
 
-# Generate data for 'n' observations, redrawing until every factor level appears at least twice
-generate_data <- function(n = 200){
+# Load required packages
+library(dplyr)
+library(glmnet)
+library(tibble)
+library(gt)
+library(grpreg)
+library(smurf)
+library(pheatmap)
+library(gridExtra)
 
-    redraws <- 0 # count datasets discarded for an empty level
 
-    repeat {
-        # generate categorical variables for dataset
-        # add prob = c(p, p, p) to adjust group representation
-        X_1 <- factor(sample(1:3,  n, replace = TRUE), levels = 1:3)
-        X_2 <- factor(sample(1:10, n, replace = TRUE), levels = 1:10)
-        X_3 <- factor(sample(1:20, n, replace = TRUE), levels = 1:20)
+# load simulation script
+source("~/Documents/UVA/Courses/DS6400/ds6400-portfolio/simulation.R")
 
-        # keep the draw only if every level of every factor has at least two observations
-        if (all(sapply(list(X_1, X_2, X_3), function(f) all(table(f) >= 2)))) break
-        redraws <- redraws + 1
-    }
+# Set a seed for reproducibility
+set.seed(17)
 
-    # generate outcome variable based on X_2 values plus random noise
-    Y <- ifelse(X_2 == 1, 0.5,
-         ifelse(X_2 %in% 2:3, 1,
-         ifelse(X_2 %in% 4:6, 1.75, 2.75))) + rnorm(n)
-
-    # combine data to one data frame, record redraws, and return
-    out <- data.frame(Y, X_1, X_2, X_3)
-    attr(out, "redraws") <- redraws
-    out
-}
 ```
-Below, we can view a sample of the dataset we have generated. We set a random seed in the code here for reproducibility.
+
+Below, we can view a sample of the dataset we have generated.
 
 ```{r}
 #| code-fold: true
 #| label: view-sample
 
-# Set a seed for reproducibility
-set.seed(17)
-
+# Generate a sample set of data
 sample_data <- generate_data()
+
+# Visualize data in a clean table
 head(sample_data) |> 
     gt() |> 
     cols_label(
@@ -161,10 +91,13 @@ head(sample_data) |>
         X_1 = md("$X_1$"),
         X_2 = md("$X_2$"),
         X_3 = md("$X_3$"),
+    ) |>
+    tab_options(
+        column_labels.padding = px(10)
     )
 ```
 
-A quick visualization of the three categorical variables may also help demonstrate the data generation model for the remainder of the exploration.
+A quick visualization of the three categorical variables and their relationship with the continuous outcome may also help demonstrate the data generation model for the remainder of the exploration.
 
 ```{r}
 #| code-fold: true
@@ -172,6 +105,7 @@ A quick visualization of the three categorical variables may also help demonstra
 #| fig-width: 9
 #| fig-height: 4.5
 
+# Get y limit for plot
 yl <- range(sample_data$Y)
 
 # mar = c(bottom, left, top, right) for EACH plot
@@ -194,159 +128,80 @@ plot(Y ~ X_3, data = sample_data, xlab = expression(italic(X)[3]), ylab = "", yl
 # Add shared Y-axis label and shared top title in the outer margin
 mtext(expression(italic(Y)), side = 2, outer = TRUE, line = 0.8, cex = 1.1)
 mtext(expression("Categorical Predictors of" ~ italic(Y)), side = 3, outer = TRUE, line = 1.0, cex = 1.3, font = 2)
+
+# reset plot settings
+par(
+    mfrow = c(1, 1),
+    mar = c(5.1, 4.1, 4.1, 2.1),
+    oma = c(0, 0, 0, 0)
+)
 ```
 
 In the visualization, we can observe the relationship we defined between $X_2$ and $Y$, while there is no relationship between $X_1$ or $X_3$ and $Y$. This will be important to keep in mind as we progress through our exploration and consider how we expect each predictor to be handled in relation to variable selection and category fusion.
 
 ::: {.callout-note}
 
-Importantly, for the exploration that follows and the methods that are in consideration, we assume that these groups are nominal, not ordinal, which affects the selection and implementation of our Generalized Fused Lasso specifically. 
+Importantly, for the exploration that follows and the methods that are in consideration, we assume that these groups are nominal, not ordinal, which affected the selection and implementation of our Generalized Fused Lasso specifically. 
 
 :::
 
-### Model Estimation
-- Linear regression model
+## Model Estimation
 
-In this exploration we use a linear regression model with strictly additive terms. We have not introduced interatcions or non-linearity to the process. While these are important decisions to make in model fitting generally, they do not specifically advance the exploration of our two key questions here.
+### Linear Model
+In this exploration we estimate a linear regression model with strictly additive terms. We have not introduced interactions or non-linearity to the process. While these are important decisions to make in model fitting generally, they do not specifically advance the exploration of our two key questions here.
 
-The model is shown below, where y is our predicted continuous outcome, and we have the three categorical predictors each with kj levels defined from the data generation function.
+The model we're trying to estimate is this
 
-*** insert the latex math for the model here ***
-$$
-Y_i = \mu + \sum_{j=1}^{3}\sum_{r=1}^{k_j} \alpha_{jr}\, I(X_{ij} = r) + \varepsilon_i,
-\qquad
-\varepsilon_i \overset{\text{iid}}{\sim} \mathcal{N}(0, \sigma^2),
-\qquad i = 1, \dots, n
-$$
+E[Y|X] = XB
 
-where:
+### Ordinary Least Squares (OLS) Estimator
 
-- $Y_i$: the continuous outcome for observation $i$
-- $X_{ij}$: the level of categorical predictor $X_j$ for observation $i$, taking values $r \in \{1, \dots, k_j\}$, with $k_1 = 3$, $k_2 = 10$, $k_3 = 20$
-- $I(X_{ij} = r)$: an indicator equal to 1 if observation $i$ is at level $r$ of $X_j$, and 0 otherwise
-- $\mu$: the intercept
-- $\alpha_{jr}$: the effect of level $r$ of predictor $X_j$, relative to $\mu$
-- $\varepsilon_i$: the error term, independent with constant variance $\sigma^2$
+We estimate it through the ordinary least squares Objective Funciton. *** function ***
 
-As written, the model has $1 + 3 + 10 + 20 = 34$ parameters, but only $31$ are identifiable, because each observation falls in exactly one level of each factor. We therefore impose one constraint per factor, and the constraint we choose determines what $\mu$ and $\alpha_{jr}$ mean. Two common choices are
-
-$$
-\text{Reference cell parameterization: } \alpha_{j1} = 0,
-\newline
-\text{Weighted deviation parameterization: } \sum_{r=1}^{k_j} \hat w_{jr}\,\alpha_{jr} = 0, \quad \hat w_{jr} = \frac{n_{jr}}{n}.
-$$
-
-Under reference coding, $\mu$ is the expected outcome when every predictor is at its first level. Under weighted deviation coding, $\mu$ is the sample-weighted mean outcome. The choice does not change the OLS fitted values. Once we add a penalty, however, it changes what the coefficients are shrunk toward, so we highlight this decision in the lasso section.
-
-- OLS Estimator (math model)
-In order to estimate the coefficients for our model, we will apply the Ordinary least Squares objective function, which minimizes the sum of squared residuals in order to find the optimal vector of coefficients.
+OLS has a unique solution when there is a constraint applied to X. This is a parameterization decision. That's an important decision here, because when parameterization is combined with regularization, as we stated before, it affects what our regularizaiton is shrinking toward, and it specifically affects our two questions of category fusion and variable seleciton.
+We will dive into the details of the parameterization particulary for the LASSO becasue that method as implemented is the one that's most critical.
 
 
-*** put OLS in terms of the model statement ***
 
-$$
-(\hat\mu, \hat{\boldsymbol\alpha}) = \underset{\mu,\, \boldsymbol\alpha}{\arg\min}\ \sum_{i=1}^{n} \left( Y_i - \mu - \sum_{j=1}^{3}\sum_{r=1}^{k_j} \alpha_{jr}\, I(X_{ij} = r) \right)^2
-$$
-
-Because the indicators for each factor sum to one, this objective has no unique minimizer until we impose one constraint per factor. Once the parameterization is chosen, each factor contributes $k_j - 1$ coded columns, and the objective can be written in matrix form as
-
-$$
-(\hat\mu, \hat{\boldsymbol\alpha}) = \underset{\mu,\, \boldsymbol\alpha}{\arg\min}\ \big\|\mathbf{Y} - \mu\mathbf{1}_n - \mathbf{X}\boldsymbol\alpha\big\|_2^2
-$$
-
-where:
-
-- $\mathbf{Y}$: the $n \times 1$ outcome vector
-- $\mathbf{1}_n$: a vector of ones of length $n$
-- $\mathbf{X}$: the $n \times 30$ coded design matrix, with $(3-1) + (10-1) + (20-1) = 30$ columns
-- $\boldsymbol\alpha$: the $30 \times 1$ vector of level effects
-
-Writing $\mathbf{Z} = [\,\mathbf{1}_n \;\; \mathbf{X}\,]$ and $\boldsymbol\theta = (\mu, \boldsymbol\alpha^\top)^\top$, OLS has the closed-form solution
-
-$$
-\hat{\boldsymbol\theta}_{\text{OLS}} = \left(\mathbf{Z}^\top \mathbf{Z}\right)^{-1} \mathbf{Z}^\top \mathbf{Y}
-$$
-
-
-- deviation coded model? (save for lasso section)
-
-### Method 1: Lasso
-
-- callout implementaiton with `glmnet`
+## Method 1: Lasso
 
 The first method of regularization we will explore is the usual Lasso, which stands for Least Absolute Shrinkage and Selection Operator. We will implement it with the `glmnet` package.
 
-- math of the penalty (l1 norm equation)
-    - possible callout "standardize = TRUE" to help equally penalize factors
-
 In order to estimate our coefficient vector with the lasso, we add an $L_1$ penalty term to our objective function. The resulting objective function with penalty is 
-
-*** math formula ***
-
-$$
-(\hat\mu, \hat{\boldsymbol\alpha})_{\text{lasso}} = \underset{\mu,\, \boldsymbol\alpha}{\arg\min}\ \frac{1}{2n}\big\|\mathbf{Y} - \mu\mathbf{1}_n - \mathbf{X}\boldsymbol\alpha\big\|_2^2 + \lambda \|\boldsymbol\alpha\|_1,
-\qquad
-\|\boldsymbol\alpha\|_1 = \sum_{j=1}^{3}\sum_{r=2}^{k_j} |\alpha_{jr}|
-$$
-
-$\lambda \ge 0$ is the tuning parameter for the penalty, and it penalizes large coefficients.
-
-- As $\lambda \to 0$, $\hat{\boldsymbol\alpha}_{\text{lasso}} \to \hat{\boldsymbol\alpha}_{\text{OLS}}$
-- As $\lambda \to \infty$, $\hat{\boldsymbol\alpha}_{\text{lasso}} \to \mathbf{0}_{30}$ and $\hat\mu \to \bar{Y}$
+*** general lasso penalty function ***
 
 The lasso is designed for variable selection. Because we're using the $L_1$ norm, and it's non differentiable at zero, we have some key qualities.
+
 1. Variable selection is performed, because individual coefficients may be set to zero.
 2. There is no closed form solution, so we complete iterative updates by one coefficient at a time, cycling through predictors until convergence. This process is coordinate descent.
 
-Notably, in our set-up with GLMNET, the intercept is not penalized, and the $1/2n$ is scaling that is absorbed by the lambda term.  So what the intercept means is pretty important. That is where our parameterization comes in.
-
-::: {.callout-note}
-
-We are implementing the lasso with the `glmnet` package, which has a default `standardize = TRUE` parameter. This argument standardizes our categorical variables before the penalty is applied, which is equivalent to the weighted penalty
-$$
-\lambda \sum_{j=1}^{3}\sum_{r=2}^{k_j} s_{jr}\,|\alpha_{jr}|,
-$$
-where $s_{jr}$ is the standard deviation of the column for level $r$ of $X_j$.
-
-Since our example specifically has different levels (3 for X_1 and 20 for X_3), each $X_3$ coefficient would need more evidence to enter the model without standardization, simply because it has more levels. The standardizaitno removes the disadvantage for each coefficient, but given the number of levels, $X_3$ still has higher chance of a false selection. 
-
-:::
-
-- Parameterization
-    1. weighted deviaiton
-    2. why
-
-As mentioned previously, the combination of regularization and parameterization affects the mdoel estimation, and in this case particularly the type of variable selection, shrinkage, and fusion that we can achieve. We can think of the penalty as pushing our solutions toward the zero vector with increasing lambda values.
-
-We noted that our intercept is not penalized, so really we're pushing our solutions toward that intercept. What does that mean? Well, in many cases, the default is a reference cell coding, where the intercept represents an arbitrarily chosen level as the baseline level for each predictor. Glmnet for example defaults to level 1 for each of our predictors. We mentioned this in the model estimation section.
-
-We know that's meaningless, and there are many real world cases where we don't have a clear reference group or control group, so it doesn't make a lot of sense generally to shrink toward this value.
+Now we mentioned that our parameterization decision here is going to affect the regularization. In many cases the default implementation is a reference cell parameterization. But when reference cell is combined with the lasso in a categorical setting, the reference is arbitrarily chosen and that is the level toward which all other coefficients are shrunk. In many applications, we don't have a meaningful reference. So for this exploration, we have chosen to instead use a weighted average deviation. In this parameterizaiton, when we apply the penalty, we are shrinking coefficients toward a population mean.
 
 Instead, we can choose a parameterization that deliberately pushes our coefficient vector toward a population mean across the predictors. The weighted deviaiton parameterization offers a few things
+
 1. categories are fused with the population mean rather than with a reference level when the coefficients are shrunk to zero
-2. variables are selected if all coefficients are zero
+2. variables are NOT selected if all coefficients are zero. if ANY coefficient is nonzero, a variable is selected.
 3. Maybe important, though not the central focus here, the interpretation of coefficients is in relation to the population mean instead of to an arbitrary reference.
 
-For a full explanation of this parameterization and the math behind it, the readers may view the supplemental material on weighted average deviation.
 
-*** [write up weighted average devaition on a separate thing] ***
-- actually maybe put it here so then we also have the deviations coding available for the vis below
-- this is how you reparameterize the design matrix
+This parameterization is a full rank transformation of the X design matrix. 
+
+
+*** insert details of the transformation ***
+
+
+Finally, we arrive at the following objective function for our reparameterized design matrix. 
+
+*** end with the final objective function with penalty ***
+
+
+
+
+We implement this contrasts matrix in order to fit the funtion in glmnet.
 
 ```{r}
 #| code-fold: true
 #| label: dev-param
-
-# Calculate contrasts for deviation parameterization
-# pop_contrasts command calculates the weights and places them within a matrix that represents the mapping from the categories to the derived features.
-pop_contrasts <- function(x) {
-    w = table(x) |> proportions()
-    k <- length(w)
-    C <- diag(k)[, -1, drop = FALSE] 
-    C[1, ] <- -w[-1] / w[1]
-    colnames(C) <- levels(x)[-1]
-    C
-}
 
 # Apply the population contrasts to each of the predictors
 dev_list <- list(
@@ -364,179 +219,553 @@ Y <- sample_data$Y
 
 ```
 
-- tuning parameter
-    1. $\lambda_{1se}$ because it's more sparse but still good MSE
-    2. Cross validation with 10 folds, no knowledge of truth
-    3. show the plot
+### Tuning the penalty value
 
-The next important decision for us to make is the actual penalty value. We elect to find this value through 10-fold cross validation. This requires no knowledge of the underlying model, but instead allows us to work to minimize the MSE of our resulting model as we adjust the lambda value.
+Now that we've made our parameterization decision, the next important decision for us to make is that of the penalty value. We elect to find this value thorugh 10-fold cross validation over a range of $\lambda$ values, where we seek to minimize the MSE. This requires no knowledge of the underlying model, but instead allows us to find a penalty that minimizes a value of interest.
 
-Importantly, we also then have a lot of lambda values to choose from. In this exploration we choose the lambda value associated with an MSE of 1 standard error above the lambda value that minimizes the MSE. This selection of lambda produces fewer parameters, which gets us a more sparse model, while retaining most of the predictive accuracy. Since we are trying to assess variable selection of these methods, we find this to be a convincing choice.
+In our cross validation search over potential $\lambda$ values, `glmnet` provides us with two optional selections by default. The first is the $\lambda{min}$ value, which is the penalty at which the MSE is minimized during the cross validation. The second is tthe $\lambda{1se}$ value, which is the largest penalty at which the MSE is 1 standard error above the minimum. Because this penalty is larger, the model will have fewer parameters, more sparsity, while retaining most of the predictive accuracy.  Since we are working to assess variable selection across these methods, we will use $\lambda{1se}$ moving forward.
 
-We can see this in the visual and the number of parameters dropped below.
+In the graphics below, we will see this choice demonstrated. First, we have the plot of the MSE versus $-log(\lambda)$, which shows us the MSE decreaseing and then leveling off as the penalty decreases.
 
 ```{r}
 #| code-fold: true
 #| label: lasso-cv
 
-# Fit with cv for the lasso, 10 folds
 cv <- cv.glmnet(X_glmnet, Y, alpha = 1, nfolds = 10)
+plot(cv)
+text(x=-log(cv$lambda.1se)-0.15, y=2.0, srt=90, labels = expression(lambda["1se"]))
+text(x=-log(cv$lambda.min)-0.15, y=2.0, srt=90, labels = expression(lambda["min"]))
 
-# update this to be mo betta
-plot(cv$glmnet.fit, xvar = "lambda", label = TRUE)
+```
+
+In this plot, we can see the coefficient paths for different values of the penalty, once again a decreasing penalty as we move to the right on the graph. So we can observe that the $\lambda{1se}$ penalty will provide a more sparse model with fewer parameters and potentially better variable selection.
+
+```{r}
+#| code-fold: true
+#| label: lasso-coef-path
+
+plot(cv$glmnet.fit, xvar = "lambda")
 abline(v = -log(cv$lambda.1se), lty = 2)
-text(x=-log(cv$lambda.1se), y=2, srt=90, '$lambda_{1se}$')
+text(x=-log(cv$lambda.1se)-0.15, y=-0.6, srt=90, labels = expression(lambda["1se"]))
 abline(v = -log(cv$lambda.min), lty = 2)
-text(x=-log(cv$lambda.min), y=2, srt=90, '$lambda_{min}$')
+text(x=-log(cv$lambda.min)-0.15, y=-0.6, srt=90, labels = expression(lambda["min"]))
+```
 
-# Show the lambda values and associated number of parameters for each
-# update this to show mo betta
+Finally, in the table below we see exactly how many nonzero parameters each penalty value returns.
+```{r}
+#| code-fold: true
+#| label: lasso-lambda-table
 tibble(
-  `lambda.min` = round(cv$lambda.min, 4),
-  `lambda.1se` = round(cv$lambda.1se, 4)
+  Metric = c("Lambda Value", "Nonzero Parameters"),
+  `lambda.min` = c(round(cv$lambda.min, 4), cv$nzero[cv$index[1]]),
+  `lambda.1se` = c(round(cv$lambda.1se, 4), cv$nzero[cv$index[2]])
 ) |>
-  gt() |>
+  gt(rowname_col = "Metric") |>
   cols_label(
     lambda.min = md("$\\lambda_{min}$"),
     lambda.1se = md("$\\lambda_{1se}$")
+  ) |>
+  fmt_number(rows = "Lambda Value", decimals = 4) |>
+  fmt_integer(rows = "Nonzero Parameters") |>
+  tab_options(
+    column_labels.padding = px(10)
   )
 
 ```
 
-- show the coefficient path
+With this penalty term in mind, we recall the definitions of variable selection and category fusion from the beginning. A variable is selected if any of its associated level effects are greater than zero, and a category is fused with another if the difference between their level effects is zero.
 
-you can also see how the coefficients are entering the model through the coefficient path graph above.
+## Method 2: Group Lasso
 
-- example coefficient output
+The Group Lasso is our second method in question. It is an evolution of the Lasso that is specifically designed for better variable selection of categorical variables with multiple levels. Because the groups are defined $\textit{a priori}$ in this situation, for example our 3 categorical variables, we can penalize the full set of group coefficients instead of individual level coefficients. We're still pushing the set toward zero with the penalty.
 
-And finally an example of the coefficient output.
+An initial definiton of the penalty term for the group lassso is shown by Tutz & Gertheiss (2016) but they note that the equation assumes that the design matrices for the groups $X_j$ are orthonormal, which is rarely fulfiled. So instead, with the help of the `grpreg` package we're using in R, we obtain an orthonormal problem with a generalized penalty, which also comes from Tutz & Gertheiss (2016).
 
-- what does selection and fusion mean
+First, you partition the coefficient vector by predictor, because we want to penalize groups of coefficients altogether.
 
-In this example, we will briefly recall our definitions of selection and fusion.
-1. variable is selected if any of it's coefficients are nonzero
-2. a category is fused with the population mean (intercept) if it's coefficient is set so zero. We can't get true pairwise fusion of categories here, but only fusion through the population mean.
+Then, you replace the Euclidean norm with a norm based on each group's Gram matrix, which allows for the predictors to be groupwise standardized.
 
-The issue with variable selection here is a motivation for the Group Lasso that follows.
-
-### Method 2: Group Lasso
-- callout implementation with `grpreg`
-
-The Group Lasso is our second method in question. As stated, it is an evolution of the Lasso that is specifically designed for better variable selection of categorical variables with multiple levels. Because the groups are defined a priori in this situation, for example our 3 categorical variables, we can penalize the full set of group coefficients instead of individual coefficients. We're still pushing toward zero with the penalty.
-
-- math of the penalty (also from T&G 3.3?)
-    - implementing from T&G equation 3.3 (p 168)
-    - orthonormal groups assumed, but not typical, so we make it happen
-    - helps also balance out penalty across factors
-
-The group lassso was initially defined with the penalty of 3.2 of T&G, but that assumes that the design matrices for the groups $X_j$ are orthonormal, which is rarely fulfiled. So instead, with the help of the `grpreg` package we're using in R, we obtain an orthonormal problem with a generalized penalty (3.3) of T&G.
-
-*** insert the math for what each penalty looks like ***
-
-- also include the math the gram matrix to make things groupwise standardized [supplemental page?]
+The `grpreg` package does all of this orthonormalization internally. It orthonormalizes each group, solves for the minimizing coefficients, and transforms the estimates back onto the original scale of the design matrix. There are a few benefits we achieve in this. First, the predictors are groupwise standardized, so the penalty term is more balanced across our predictors regardless of group size. Second, the parameterization decision is no longer required in terms of penalization, but we can still provide our parameterized design matrix from the prior section to the problem. It's convenient and the coefficients will be interpreted the same way.
 
 We get a few benefits from this
-1. our predictors are gruopwise standardized, so the penalty term is more balanced across our predictors regardless of group size
+
+1. our predictors are groupwise standardized, so the penalty term is more balanced across our predictors regardless of group size
 2. the parameterization decision no longer is required in terms of penalization, but we can still provide our parameterized design matrix to the problem. it's convenient and our estimated coefficients will be interpteded the same way.
 
-- parameterization 
-    - doesn't matter in the shrinkage toward population mean b/c of orthonormalization
-    - we still pass it because it's easy and the coefficients interpret the same way
+### Penalty selection
+As previously explored in the Lasso section, we once again select $\lambda{1se}$ through cross validation to select our penalty term.
 
-- tuning parameter
-    - once again, lambda 1se for the reasons above
-    - Cross validation with 10 folds, no knowledge of truth
-    - show the plot
+Notably, across the top of this plot, we now see the number of groups selected, instead of the number of individual coefficients selected.
 
 ```{r}
 #| code-fold: true
 #| label: grlasso-cv
+
 ## repeat model fit and plot from above
 # get groups from X_dev
 grp <- attr(X_dev, "assign")
 cv <- cv.grpreg(X_dev, Y, group = grp, penalty = "grLasso", nfolds = 10)
+
 # compute lambda.1se the way glmnet does
 i_min <- cv$min
 lambda_1se <- max(cv$lambda[cv$cve <= cv$cve[i_min] + cv$cvse[i_min]])
-list(b = coef(cv, lambda = lambda_1se), lambda = lambda_1se)
+#list(b = coef(cv, lambda = lambda_1se), lambda = lambda_1se)
+
+plot(cv)
+text(x=log(cv$lambda.min)+0.2, y=2.0, srt=90, labels = expression(lambda["min"]))
+abline(v = log(lambda_1se), lty = 2)
+text(x=log(lambda_1se)+0.2, y=2.0, srt=90, labels = expression(lambda["1se"]))
+```
+
+The coefficient plot below also demonstrates the Group Lasso's implementation. Coefficients enter the model as a full group, rather than one at a time. The $\lambda{1se}$ selected permits just one group to enter the model.
+
+```{r}
+#| code-fold: true
+#| label: grlasso-plot
 
 ## make the plots and tables to match what's above
 # verify why intercept shows twice, when it shouldn't
+plot(cv$fit)
+abline(v = cv$lambda.min, lty = 2)
+text(x=cv$lambda.min+0.01, y=0.8, srt=90, labels = expression(lambda["min"]))
+abline(v = lambda_1se, lty = 2)
+text(x=lambda_1se+0.01, y=0.8, srt=90, labels = expression(lambda["1se"]))
 
 ```
 
-- show the coefficient path
-You can see that the coefficients enter and leave through the model as a group, different from how that worked in the Lasso
+Recalling our definitions of variable selection and fusion, we know that a full block of coefficients being set to zero means that the associated variable is not selected. Here we can see how that is being achieved. In terms of fusion, the group lasso only works toward all coefficients in a group fused at zero, or all coefficients non-zero. So the only fusion is really a byproduct of variable selection.
 
-- example coefficient output
-The example coefficient output for lambda 1se also shows us something different.
+## Method 3: Generalized Fused Lasso
 
-- what does selection and fusion mean
+We mentioned the limitations of the Group Lasso, particularly in terms of fusion. As a result, Tutz and Gertheiss (2016) highlight a penalty that enforces the building of clusters of categories that share the same effect. 
 
-Let's recall again that a variable is selected if any of its coefficients are nonzero, and a category is fused with the population mean (intercept) and any other category that is also zero when that coefficient in question is set to zero. (consider using math notation to expres this). So now we can see that the group lasso has completed variable selection according to our desired method, but that illusive fusion is still not very well defined or achieved here.
+The goal is that the penalty will enforce the building of clusters for levels of a factor that share the same effect.
 
-Hence, the development of the Generalized Fused Lasso, which we'll cover next.
+The penalty works over all pairs of coefficients withing a group, and pushes them toward zero.
 
-### Method 3: Generalized Fused Lasso
-- using the smurf package
-    1. reference the paper
-- following the method outlined for nominal in T&G
-    1. weights applied as "stand" to once again balance penalty across factors
-    - claude: "smurf's standardization weights equal the Bondell and Reich (2009) weights suggested by Tutz and Gertheiss (2016) up to a constant multiplicative factor, which is absorbed into $\lambda$."
-- parameterization
-    - all pairs get used and every level has it's own column, no reference (effectively cell means coding?)
-    - default of the smurf and also how they do it in T&G
-    - later we can convert the coefficients to deviaitons to compare them with the other methods and interptet
-- math of the penalty
-    - method from T&G equation 3.4 (p. 171)
-    - weights come from paragraph on p. 172
-        - also reference smurf vignette and paper
-- tuning parameter
-    - lambda 1se because we're consistent
-    - Cross validation with 10 folds, no knowledge of truth
-    - show the plot
-- show a coefficient path??
-- show example coefficient output (and convert to deviations?)
-- what does selection and fusion mean
+We follow their proposed equaiton 3.4 and the proposed weights, which are designed to penalize pairs equally across factors of different sizes and scale the difference by how much data supports it.
 
-### Simulation
-- "now we put all the methods into a loop and run it"
-- code is split up and reproducible
-- made a point to save checkpoints
-- running in parallel
-- some important things to note again are the redraws because of smurf
-- short pseudocode description and the rest folded
-- simulation parameters / highlights
-    1. N = 500
-    2. test data drawn up top once
-    3. same training data provided to every method
-    4. tolerance defined for selected and fused
+*** need to put in the math here ***
 
-### Results
-- Prediction
-    1. MSE plots
-        - boxplots of each method
-        - line for the OLS estimate (no penalties)
-        - line for the truth
-- Variable selection
-    1. P(selected)
-        - make sure to justify!
-        - table
-        - plot
-    2. analysis
-- Category fusion
-    1. mean groups
-    2. sensitivity
-    3. heatmap
-    4. analysis
+In the implementaiton we have here, all pairs are used, and a reference category has been chosen by setting $\alpha_{j1} = 0$. Since the L1 norm is used to penalize differences between every pair of parameters linked to a categorical predictor, the penalty tends to form clusters of categgories that have the same effect. And in this case, the reference category is included in the sum for penalization, so we have variable selection, too.
 
-### Discuss
+Since every level of every factor gets it's own column and is penalized here, we don't need to implement our weighted deviation parameterization ahead of regularization. The shrinkage to zero is happening between pairs of effects, and shrinking toward the reference is no longer relevant. After we complete the regularization, we can recover the weighted deviaiton interpretation of our coefficients for comparison with the other methods, if we want to compare and interpret consistently. This is an important feature of these full rank transformations that characterize reparameterizations.
+
+### Penalty Selection 
+
+As before, we use the process of cross validation for finding our penalty term, and we select the $\lambda{1se}$ value.
+
+```{r}
+#| code-fold: true
+#| cache: true
+#| label: smurf-cv
+
+## repeat model fit and plot from above
+# get groups from X_dev
+form <- Y ~ p(X_1, pen = "gflasso") + p(X_2, pen = "gflasso") + p(X_3, pen = "gflasso")
+
+cv <- callr::r(
+  function(form, sample_data) {
+    library(smurf)
+    set.seed(17)
+    glmsmurf(
+      formula = form,
+      family = gaussian(),
+      data = sample_data,
+      pen.weights = "stand",
+      lambda = "cv1se.mse",
+      control = list(k = 10, 
+                    reest = FALSE, 
+                    ncores = 10) # Forks safely outside Positron
+    )
+  },
+  args = list(form = form, sample_data = sample_data)
+)
+
+x_range <- rev(range(log(cv$lambda.vector)))
+plot_lambda(cv, xlim = x_range)
+lambda_min <- cv$lambda.vector[which.min(rowMeans(cv$lambda.measures[[1]]))]
+text(x=log(lambda_min)-0.2, y=1.7, srt=90, labels = expression(lambda["min"]))
+text(x=log(cv$lambda)-0.2, y=1.7, srt=90, labels = expression(lambda["1se"]))
+
+```
+
+The important property of the Generalized Fused Lasso can be observed in the plot below. As the penalty term increases toward the left of the plot, we can see two behaviors.
+
+1. Fewer coefficients are nonzero.
+2. The non-zero coefficients begin to cluster together. This is the category fusion we're looking for.
+
+```{r}
+#| code-fold: true
+#| cache: true
+#| label: smurf-coef
+
+path_fit <- glmsmurf(
+    formula = form,
+    family = gaussian(),
+    data = sample_data,
+    pen.weights = "stand",
+    lambda = "is.aic",
+    control = list(lambda.vector = cv$lambda.vector))
+
+# 1. Extract coefficients across all lambdas (drop column 1 = Intercept)
+coef_mat <- path_fit$lambda.coefficients[, -1, drop = FALSE]
+log_lam  <- log(path_fit$lambda.vector)
+
+# 2. Plot coefficient paths with a reversed x-axis (matching glmnet)
+matplot(x = log_lam, y = coef_mat, type = "l", lty = 1,
+        xlim = rev(range(log_lam)),
+        xlab = expression(log(lambda)),
+        ylab = "Coefficients")
+
+# Add zero reference line
+abline(h = 0, col = "grey60", lty = 3)
+
+# 3. Overlay lambda_min and lambda_1se vertical lines and labels
+lambda_1se <- cv$lambda
+lambda_min <- cv$lambda.vector[which.min(rowMeans(cv$lambda.measures[[1]]))]
+y_pos      <- par("usr")[3] + 0.85 * diff(par("usr")[3:4])
+
+abline(v = log(lambda_min), lty = 3, col = "black")
+abline(v = log(lambda_1se), lty = 2, col = "black")
+
+text(x = log(lambda_min) - 0.15, y = y_pos, srt = 90,
+     labels = expression(lambda["min"]), col = "black")
+text(x = log(lambda_1se) - 0.15, y = y_pos, srt = 90,
+     labels = expression(lambda["1se"]), col = "black")
+
+```
+
+This is a big finding in terms of our variable selection and category fusion questions, but we want to see how the performance holds up across many simulations rather than just individual datasets. We will explore that in the section to follow.
+
+## Simulation
+
+We have explored the methods individually, but now we want to explore the behavior generally across 500 simulated datasets. The simulation code can be viewed at [link]. The pseudocode is as follows:
+
+1. Define functions for fitting, calculations, etc.
+2. Generate 500 datasets of size N=200 for training.
+3. Generate one dataset of size N=1000 for testing (specifically MSE).
+4. Iterate over the 500 datasets, applying each method explored above.
+5. Calculate and save MSE, effects, variable selections, and fusions.
+6. Save all results to tables.
+
+::: {.callout-note}
+
+In the implementaiton, we have set a tolerance level of $1e-8$ for calculating selection and fusion, because the computer may have issues with estimating the exact value of a coefficient.
+
+:::
+
+## Results
+
+In the sections below, we explore the results of the simulation. We will read in from the saved file produced through the simulation script.
+
+```{r}
+#| code-fold: true
+#| label: load-sim-data
+
+res <- readRDS("~/Documents/UVA/Courses/DS6400/sim2_results.rds")
+sim_results <- res$sim_results # get simulation table
+mse_df <- res$mse_df # get MSE table
+effects <- res$effects # get effects for all iterations
+P_fuse <- res$P_fuse # get fused matrix for X_2
+
+```
+
+### Prediction
+
+First for prediction, we compare the MSE of each method. Notably, the MSE is not minimized partially because of our selection of the $\lambda_{1se}$ value instead of $\lambda_{min}$, but since we were consistent across methods, we can see the comparison.
+
+In the plot below, we include the average test MSE for a non-penalized OLS model as a reference point to evaluate our methods against. 
+
+```{r}
+#| code-fold: true
+#| label: mse-boxplot
+
+# Rebuild the simulation's exact train/test sets (same seed and draw order as run_simulation)
+# and fit unpenalized OLS on each. Save/restore the RNG so later chunks are unaffected.
+old_seed <- .Random.seed
+set.seed(res$seed)
+sim_test   <- generate_data(1000)
+sim_trains <- replicate(res$n_sims, generate_data(200), simplify = FALSE)
+.Random.seed <- old_seed
+
+ols_mse <- sapply(sim_trains, function(tr) {
+    fit <- lm(Y ~ X_1 + X_2 + X_3, data = tr)
+    mean((sim_test$Y - predict(fit, newdata = sim_test))^2)
+})
+
+# table of MSE for every replicate (turn into a boxplot)
+boxplot(test_mse ~ method,
+ data = mse_df,
+ main = "Test MSE by Method",
+ xlab = "Method",
+ ylab = "Test MSE",
+ ylim = c(0.95, max(mse_df$test_mse, na.rm = TRUE)+0.15))
+abline(h = 1, col = "red", lty = 2, lwd = 2)
+abline(h = mean(ols_mse), col = "blue", lty = 3, lwd = 2)
+legend("topright", bty = "n",
+       legend = c("Irreducible error (1.0)", "Mean OLS test MSE"),
+       col = c("red", "blue"), lty = c(2, 3), lwd = 2)
+
+```
+
+We can see from the plot above that when testing prediction on a brand new test set, the lowest MSE is achieved by the Fusion method. We also see that only the Lasso on average does not outperform the regular OLS method. 
+
+We draw the red line at 1, because this represents the irreducible error present in our the data generation function. We should not expect any of the methods to perform better than the variance we introduced in the data generation model.
+
+### Variable Selection
+
+First, we recall our definition of a selected variable once again. A variable is considered selected if any of its associated level effects are greater than zero.
+
+Below is a plot of the average probability of selection by variable for each method.
+
+```{r}
+#| code-fold: true
+#| label: selection-barplot
+#| fig-width: 8
+#| fig-height: 5
+
+# Proportion of replicates in which each variable was selected, by method
+sel <- tapply(sim_results$selected, list(sim_results$method, sim_results$factor), mean)
+sel <- sel[c("lasso", "group_lasso", "fusion"), ] # rows = methods, columns = variables
+
+cols <- c("#1b9e77", "#d95f02", "#7570b3") # lasso, group lasso, fusion
+
+bp <- barplot(sel, beside = TRUE, col = cols, border = NA,
+              ylim = c(0, 1.1),
+              names.arg = c(expression(X[1]), expression(X[2]), expression(X[3])),
+              xlab = "Variable", ylab = "Proportion of Replicates Selected",
+              main = "Selection Rate by Variable and Method")
+text(bp, sel, sprintf("%.2f", sel), pos = 3, cex = 0.75) # value above each bar
+legend("topright", legend = c("Lasso", "Group Lasso", "Generalized Fused Lasso"),
+       fill = cols, border = NA, bty = "n")
+
+```
+
+First, we can see clearly that $X_2$ is selected 100% of the time by every method. Since we know from our data generation model that this is the only predictor with signal, this is a good sign that all of the methods retain it across the simulations.
+
+The more interesting results are in $X_1$ and $X_3$. We see that the Group Lasso performs best in this situation, because our goal is to drop the two variables that have no signal in the model. The Generalized Fused Lasso and the Lasso perform worse on $X_3$ than $X_1$, and this is due to the number of levels that $X_3$ contains. For example, the lasso needs to send 19 level coefficients to 0 for $X_3$ to be not selected, so there is a much higher chance of a false positive.
+
+### Category Fusion
+
+Let's recall the definition of a fused category once again. Two categories are considered fused if the difference between their level effects is zero. That means something slightly different across our methods, and we will be able to see how that becomes apparent here.
+
+First, let's just take a look at how many groups each method produced on average compared to what was expected.
+
+```{r}
+#| code-fold: true
+#| label: fusion-barplot
+#| fig-width: 8
+#| fig-height: 5
+
+# Proportion of replicates in which each variable was grouped, by method
+ngrps <- tapply(sim_results$n_groups, list(sim_results$method, sim_results$factor), mean)
+ngrps <- ngrps[c("lasso", "group_lasso", "fusion"), ] # rows = methods, columns = variables
+
+cols <- c("#1b9e77", "#d95f02", "#7570b3") # lasso, group lasso, fusion
+
+bp <- barplot(ngrps, beside = TRUE, col = cols, border = NA,
+              ylim = c(0, 11),
+              names.arg = c(expression(X[1]), expression(X[2]), expression(X[3])),
+              xlab = "Variable", ylab = "Average Number of Groups",
+              main = "Average Number of Groups by Variable and Method")
+text(bp, ngrps, sprintf("%.2f", ngrps), pos = 3, cex = 0.75) # value above each bar
+legend("topright", legend = c("Lasso", "Group Lasso", "Generalized Fused Lasso"),
+       fill = cols, border = NA, bty = "n")
+
+```
+
+We know that the truth is 1 group for $X_1$, 4 groups for $X_2$ and 1 group for $X_3$. 
+
+Generally, we can see some trends that indicate why the Generalized Fused Lasso was designed. However, this barplot doesn't show us what we're more specifically interested in, which would be which groups were actually created. If we take a look at $X_2$ specifically, then we can discover better how the methods are recovering true groups. 
+
+```{r}
+#| code-fold: true
+#| label: x2-fusion-table
+
+# Per-replicate fusion metrics
+# sensitivity = share of truly-same pairs that were fused
+sim_results$fusion_sens <- sim_results$correct_fusions / sim_results$n_true_fused
+# false fusion rate = share of truly-different pairs that were fused (undefined when there are none, e.g. X_1, X_3)
+sim_results$false_fusion_rate <- ifelse(sim_results$n_true_sep > 0,
+                                        sim_results$false_fusions / sim_results$n_true_sep, NA)
+
+# Average the metrics over the 500 replicates, for X_2 only
+x2_fusion <- sim_results |>
+    filter(factor == "X_2") |>
+    group_by(method) |>
+    summarise(mean_groups        = mean(n_groups),
+              fusion_sensitivity = mean(fusion_sens),
+              false_fusion_rate  = mean(false_fusion_rate, na.rm = TRUE),
+              .groups = "drop")
+
+# Put the methods in the same order as the plots and give them display names
+method_names <- c(lasso = "Lasso", group_lasso = "Group Lasso", fusion = "Generalized Fused Lasso")
+x2_fusion <- x2_fusion[match(names(method_names), x2_fusion$method), ]
+x2_fusion$method <- method_names[x2_fusion$method]
+
+# Format as a gt table
+x2_fusion |>
+    gt() |>
+    tab_header(title = md("Fusion Performance on $X_2$")) |>
+    cols_label(method             = "Method",
+               mean_groups        = "Mean Groups",
+               fusion_sensitivity = "Fusion Sensitivity",
+               false_fusion_rate  = "False Fusion Rate") |>
+    fmt_number(columns = mean_groups, decimals = 2) |>
+    fmt_number(columns = c(fusion_sensitivity, false_fusion_rate), decimals = 3) |>
+    cols_align(align = "center", columns = -method) |>
+    # color each method name to match the barplots (lasso, group lasso, fusion)
+    tab_style(style = cell_text(color = "#1b9e77", weight = "bold"),
+              locations = cells_body(columns = method, rows = 1)) |>
+    tab_style(style = cell_text(color = "#d95f02", weight = "bold"),
+              locations = cells_body(columns = method, rows = 2)) |>
+    tab_style(style = cell_text(color = "#7570b3", weight = "bold"),
+              locations = cells_body(columns = method, rows = 3))
+
+```
+
+
+Here in the table, we're able to see that it doesn't make sense to look into Group Lasso in this way. The Group Lasso does not fuse any levels within $X_2$, so there is no benefit to investigating which levels were fused inside of it. For the Lasso and Generalized Fused Lasso, we will see interesting patterns below.
+
+The Generalized Fused Lasso is the better performer overall, with a higher sensitivity and lower false fusion rate. More often it's getting things right and not getting things wrong.
+
+The plot below is a side by side heatmap for the pairs of levels of $X_2$ and their fusion rate. 
+
+```{r}
+#| code-fold: true
+#| label: x2-fusion-heatmaps
+#| fig-width: 10
+#| fig-height: 4.3
+#| column: body-outset
+
+# --- Shared settings so all three heatmaps are directly comparable ---
+# Color ramp: white = never fused (0), blue = fused in every replicate (1)
+heat_cols <- colorRampPalette(c("white", "#3a6ea5"))(100)
+
+# Pin the color scale to 0-1 (otherwise each plot rescales to its own max)
+heat_breaks <- seq(0, 1, length.out = 101)
+
+# Gaps after levels 1, 3, and 6 outline the true groups {1}, {2,3}, {4,5,6}, {7,...,10}
+true_gaps <- c(1, 3, 6)
+
+# Plot titles, named by the method names used in P_fuse
+titles <- c(lasso = "Lasso",
+            #group_lasso = "Group Lasso",
+            fusion = "Generalized Fused Lasso")
+
+# --- Build one heatmap per method (stored, not drawn yet) ---
+panels <- lapply(names(titles), function(m) {
+
+    # 10 x 10 matrix: cell [i, j] = share of the 500 reps in which levels i and j of X_2 were fused
+    P <- P_fuse[[m]]
+
+    # A level is always "fused" with itself, so blank out the diagonal (drawn in grey below)
+    diag(P) <- NA
+
+    # Cell labels: two decimals, but leave the diagonal and zeros empty to cut clutter
+    lab <- ifelse(is.na(P) | P < 0.005, "", sprintf("%.2f", P))
+
+    hm <- pheatmap(P,
+                   color           = heat_cols,      # white-to-blue ramp
+                   breaks          = heat_breaks,    # fixed 0-1 scale
+                   cluster_rows    = FALSE,          # keep levels in order 1-10 ...
+                   cluster_cols    = FALSE,          # ... (clustering would reorder them)
+                   gaps_row        = true_gaps,      # true group boundaries (rows)
+                   gaps_col        = true_gaps,      # true group boundaries (columns)
+                   display_numbers = lab,            # custom labels: blank on the diagonal and for zeros
+                   number_color    = "grey15",       # dark text for the numbers
+                   fontsize_number = 6,              # small, to fit three panels across
+                   na_col          = "grey90",       # color of the blanked diagonal
+                   border_color    = "white",        # thin white lines between cells
+                   angle_col       = 0,              # horizontal column labels
+                   legend          = (m == "fusion"),# one shared legend, on the last panel only
+                   main            = titles[[m]],    # plot title
+                   silent          = TRUE)           # build the plot without drawing it
+
+    hm$gtable # the drawable plot object that grid.arrange() needs
+})
+
+# --- Draw the three panels in one row (like par(mfrow = c(1, 3))) ---
+grid.arrange(grobs  = panels,
+             ncol   = 2,
+             widths = c(1, 1.15), # last panel a bit wider to make room for the legend
+             # overall title across the top; expression() gives the X[2] subscript, bold() makes it bold
+             top = grid::textGrob(expression(bold(X[2] ~ "Fusion Rate by Level Pair")),
+                                  gp = grid::gpar(fontsize = 16)))
+
+```
+
+In the Generalized Fused Lasso, we see the behavior that we're aiming for in category fusion. Since we know the truth is grouped levels of ${1}$, ${2, 3}$, ${4, 5, 6}$, and ${7, 8, 9, 10}$, we want to see the higher fusion rates in these blocks around the diagonal and no fusion far from the diagonal. 
+
+The Lasso has an interesting inflation of it's correct fusions. It nearly always fuses levels ${4, 5, 6}$. That is a result of our parameterization decision. Since we selected the weighted average deviation, these levels' deviation effects are already closest to zero, so the Lasso more frequently pushes them to zero.
+
+We can see the average coefficients for the $X_2$ of the Lasso with the true coefficients below.
+
+```{r}
+#| code-fold: true
+#| label: lasso-x2-effects-table
+
+# Get the X_2 effects from every lasso replicate: a 500 x 10 matrix (rows = reps, columns = levels)
+lasso_eff <- Filter(function(e) e$method == "lasso", effects)
+A <- do.call(rbind, lapply(lasso_eff, function(e) e$alpha$X_2))
+
+# True level means from the data generation model
+true_means <- c(0.5, 1, 1, 1.75, 1.75, 1.75, 2.75, 2.75, 2.75, 2.75)
+
+# True deviation effects: each level's mean minus the overall mean
+# (levels are sampled with equal probability, so the population weights are all 1/10 and the overall mean is 1.875)
+true_dev <- true_means - mean(true_means)
+
+# Build the table: one row per level
+lasso_tab <- data.frame(
+    level     = 1:10,
+    group     = rep(c("True group {1}", "True group {2, 3}",
+                      "True group {4, 5, 6}", "True group {7, 8, 9, 10}"),
+                    times = c(1, 2, 3, 4)),        # true group label, used for row groups
+    true_dev  = true_dev,                          # truth
+    mean_est  = colMeans(A),                       # average lasso estimate across 500 reps
+    prop_zero = colMeans(abs(A) < 1e-8)            # share of reps where the estimate is exactly zero
+)
+
+# Format as a gt table
+lasso_tab |>
+    gt(groupname_col = "group") |>                 # group rows by true group (matches the heatmap gaps)
+    tab_header(title = md("Lasso Estimates of the $X_2$ Level Effects"))|>
+    cols_label(level     = "Level",
+               true_dev  = "True Deviation",
+               mean_est  = "Mean Lasso Estimate",
+               prop_zero = "Share of Reps Equal to 0") |>
+    fmt_number(columns = c(true_dev, mean_est), decimals = 3) |>
+    fmt_number(columns = prop_zero, decimals = 2) |>
+    cols_align(align = "center", columns = everything()) |>
+    # highlight the levels closest to zero, which the lasso zeroes out (and so "fuses") most often
+    tab_style(style = list(cell_fill(color = "#e3ecf6"), cell_text(weight = "bold")),
+              locations = cells_body(rows = level %in% 4:6))
+
+```
+
+
+
+## Discuss
 - make a recommendation!
 - future work (consider the refit of parameters / relaxed lasso)
 - tie it all back to something real
 - define which one might be best for which goal
 
 
-### Gen AI usage statement
+## Gen AI usage statement
 
-### References
+I used the Claude Opus 5.5 (Anthropic, 2026), a large language model, throughout the development to assist with code generation, math formatting, and conceptual understanding. All modeling decisions (the parameterization, tuning approach, methods compared, and evaluation metrics) are my own, informed by these discussions.
+
+## References
+
+Tutz, G., & Gertheiss, J. (2016). Regularized regression for categorical data. *Statistical Modelling*, 16(3), 161–200. https://doi.org/10.1177/1471082X16642560
+
+Bondell, H. D., & Reich, B. J. (2009). Simultaneous factor selection and collapsing levels in ANOVA. *Biometrics*, 65(1), 169–177. https://doi.org/10.1111/j.1541-0420.2008.01061.x
+
+Devriendt, S., Antonio, K., Reynkens, T., & Verbelen, R. (2021). Sparse regression with multi-type regularized feature modeling. *Insurance: Mathematics and Economics*, 96, 248–261. https://doi.org/10.1016/j.insmatheco.2020.11.010
+
+Reynkens, T., Devriendt, S., & Antonio, K. (2025). *smurf: Sparse multi-type regularized feature modeling* (R package version 1.1.8) [Computer software and vignette "Introduction to the smurf package"]. https://CRAN.R-project.org/package=smurf
+
+Stewart, T. G. (2026). Course notes: The linear model; Interactions (deviation from the population mean parameterization). https://tgstewart.cloud/ipm/linear-model.html; https://tgstewart.cloud/ipm/interactions.html

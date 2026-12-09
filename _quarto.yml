@@ -46,6 +46,7 @@ book:
     - part: "Final Exam"
       chapters:
       - "Final_Exam_Outline_v2.qmd"
+      - "Simulation_Support.qmd"
       - "Final_Exam_Draft.qmd"
       - "Data_generation.qmd"
       - "Parameterization_Testing.qmd"
