@@ -38,7 +38,7 @@ book:
       - "06_Homework.qmd"
       - "06_Paper.qmd"
       - "06_Explainer.qmd"
-      - "06_Explainer_claude.qmd"
+      #- "06_Explainer_claude.qmd"
     - part: "07: Interactions"
       chapters:
       - "07_Homework.qmd"

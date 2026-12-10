@@ -358,3 +358,12 @@ Given a regularization tuning parameter $\lambda \geq 0$ (`alpha = 1` in `glmnet
 $$
 (\hat{\mu}, \hat{\boldsymbol{\alpha}}) = \operatorname*{arg\,min}_{\mu \in \mathbb{R},\, \boldsymbol{\alpha} \in \mathbb{R}^{30}} \left\{ \frac{1}{2n} \left\| \mathbf{y} - \mu \mathbf{1}_n - \sum_{m=1}^{3} \mathbf{Z}^{(m)} \boldsymbol{\alpha}^{(m)} \right\|_2^2 + \lambda \sum_{m=1}^{3} \sum_{c=1}^{k_m - 1} \left| \alpha_c^{(m)} \right| \right\}
 $$
+
+
+## FUSION
+
+In the implementaiton we have here, all pairs are used, and a reference category has been chosen by setting $\beta{j0} = 0$. Since the $L_1$ norm is used to penalize differences between every pair of parameters linked to a categorical predictor, the penalty tends to form clusters of categories that have the same effect. And in this case, the reference category is included in the sum for penalization, so we have variable selection, too.
+
+
+
+Since every level of every factor gets it's own column and is penalized here, we don't need to implement our weighted deviation parameterization ahead of regularization. The shrinkage to zero is happening between pairs of effects, and shrinking toward the reference is no longer relevant. After we complete the regularization, we can recover the weighted deviaiton interpretation of our coefficients for comparison with the other methods, if we want to compare and interpret consistently. This is an important feature of these full rank transformations that characterize reparameterizations.
