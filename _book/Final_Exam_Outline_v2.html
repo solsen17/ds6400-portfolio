@@ -377,47 +377,6 @@ window.Quarto = {
  <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Simulation Code</span></span></a>
   </div>
 </li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./Final_Exam_Draft.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Final Exam Draft</span></span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./Data_generation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Generate some data!</span></span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./Parameterization_Testing.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Let’s play with some parameterizations</span></span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" role="navigation" aria-expanded="false">
- <span class="menu-text">Supplemental</span></a>
-          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" role="navigation" aria-expanded="false" aria-label="Toggle section">
-            <i class="bi bi-chevron-right ms-2"></i>
-          </a> 
-      </div>
-      <ul id="quarto-sidebar-section-9" class="collapse list-unstyled sidebar-section depth1 ">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./parameterization-shrinkage-sparsity.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Parameterization, Shrinkage, and Sparsity</span></span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./r-categorical-parameterization.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Categorical Parameterization Styles in R Linear Models</span></span></a>
-  </div>
-</li>
       </ul>
   </li>
     </ul>
@@ -444,7 +403,8 @@ window.Quarto = {
   </ul></li>
   <li><a href="#method-1-lasso" id="toc-method-1-lasso" class="nav-link" data-scroll-target="#method-1-lasso"><span class="header-section-number">17.4</span> Method 1: Lasso</a>
   <ul class="collapse">
-  <li><a href="#tuning-the-penalty-value" id="toc-tuning-the-penalty-value" class="nav-link" data-scroll-target="#tuning-the-penalty-value"><span class="header-section-number">17.4.1</span> Tuning the penalty value</a></li>
+  <li><a href="#parameterization-steps" id="toc-parameterization-steps" class="nav-link" data-scroll-target="#parameterization-steps"><span class="header-section-number">17.4.1</span> Parameterization steps</a></li>
+  <li><a href="#tuning-the-penalty-value" id="toc-tuning-the-penalty-value" class="nav-link" data-scroll-target="#tuning-the-penalty-value"><span class="header-section-number">17.4.2</span> Tuning the penalty value</a></li>
   </ul></li>
   <li><a href="#method-2-group-lasso" id="toc-method-2-group-lasso" class="nav-link" data-scroll-target="#method-2-group-lasso"><span class="header-section-number">17.5</span> Method 2: Group Lasso</a>
   <ul class="collapse">
@@ -1167,37 +1127,118 @@ Note
 <h2 data-number="17.3" class="anchored" data-anchor-id="model-estimation"><span class="header-section-number">17.3</span> Model Estimation</h2>
 <section id="linear-model" class="level3" data-number="17.3.1">
 <h3 data-number="17.3.1" class="anchored" data-anchor-id="linear-model"><span class="header-section-number">17.3.1</span> Linear Model</h3>
-<p>In this exploration we estimate a linear regression model with strictly additive terms. We have not introduced interactions or non-linearity to the process. While these are important decisions to make in model fitting generally, they do not specifically advance the exploration of our two key questions here.</p>
-<p>The model we’re trying to estimate is this</p>
-<p>E[Y|X] = XB</p>
+<p>In this exploration we estimate a linear regression model with strictly additive terms. We have not introduced interactions or non-linearity to the process. While these are important decisions to make in model fitting generally, they do not specifically advance the exploration of our two key questions here. We will show the model statement below in each method with it’s appropriate parameterization, but generally, it follows this form:</p>
+<p><span class="math display">\[
+\mathbf{Y} = \mathbf{X}\boldsymbol{\beta} + \boldsymbol{\varepsilon},
+\qquad
+\boldsymbol{\varepsilon} \sim N\!\left(\mathbf{0}_n,\; \sigma^2 \mathbf{I}_n\right)
+\]</span></p>
 </section>
 <section id="ordinary-least-squares-ols-estimator" class="level3" data-number="17.3.2">
 <h3 data-number="17.3.2" class="anchored" data-anchor-id="ordinary-least-squares-ols-estimator"><span class="header-section-number">17.3.2</span> Ordinary Least Squares (OLS) Estimator</h3>
-<p>We estimate it through the ordinary least squares Objective Funciton. *** function ***</p>
-<p>OLS has a unique solution when there is a constraint applied to X. This is a parameterization decision. That’s an important decision here, because when parameterization is combined with regularization, as we stated before, it affects what our regularizaiton is shrinking toward, and it specifically affects our two questions of category fusion and variable seleciton. We will dive into the details of the parameterization particulary for the LASSO becasue that method as implemented is the one that’s most critical.</p>
+<p>We estimate the model with the Ordinary Least Squares objective function. Applied to the general equation above, the function is</p>
+<p><span class="math display">\[\hat{\mathbf{\beta}}_{OLS} = \underset{\mathbf{\beta}}{\arg\min} \|Y - X\mathbf{\beta}\|^2\]</span></p>
+<p>OLS has a unique solution when there is a constraint applied to X. This is a parameterization decision, and it’s important here, because when parameterization is combined with regularization, as we stated before, it affects what our regularizaiton is shrinking toward, and it specifically affects our two questions of category fusion and variable selection. We will dive into the details of the parameterization particulary for the LASSO because that method as implemented is the one that’s most critical.</p>
 </section>
 </section>
 <section id="method-1-lasso" class="level2" data-number="17.4">
 <h2 data-number="17.4" class="anchored" data-anchor-id="method-1-lasso"><span class="header-section-number">17.4</span> Method 1: Lasso</h2>
 <p>The first method of regularization we will explore is the usual Lasso, which stands for Least Absolute Shrinkage and Selection Operator. We will implement it with the <code>glmnet</code> package.</p>
-<p>In order to estimate our coefficient vector with the lasso, we add an <span class="math inline">\(L_1\)</span> penalty term to our objective function. The resulting objective function with penalty is *** general lasso penalty function ***</p>
-<p>The lasso is designed for variable selection. Because we’re using the <span class="math inline">\(L_1\)</span> norm, and it’s non differentiable at zero, we have some key qualities.</p>
+<p>In order to estimate our coefficient vector with the lasso, we add an <span class="math inline">\(L_1\)</span> penalty term to our objective function. The resulting objective function with penalty is <span class="math display">\[\hat{\beta}_{\text{lasso}} = \underset{\beta}{\arg\min}\  \|Y - X\beta\|_2^2 + \lambda\|\beta\|_1\]</span> where <span class="math inline">\(\|\beta\|_1 = \sum_j |\beta_j|\)</span> is the <span class="math inline">\(L_1\)</span> norm.</p>
+<p>Because we’re using the <span class="math inline">\(L_1\)</span> norm, and it’s non differentiable at zero, we have some key qualities.</p>
 <ol type="1">
 <li>Variable selection is performed, because individual coefficients may be set to zero.</li>
 <li>There is no closed form solution, so we complete iterative updates by one coefficient at a time, cycling through predictors until convergence. This process is coordinate descent.</li>
 </ol>
-<p>Now we mentioned that our parameterization decision here is going to affect the regularization. In many cases the default implementation is a reference cell parameterization. But when reference cell is combined with the lasso in a categorical setting, the reference is arbitrarily chosen and that is the level toward which all other coefficients are shrunk. In many applications, we don’t have a meaningful reference. So for this exploration, we have chosen to instead use a weighted average deviation. In this parameterizaiton, when we apply the penalty, we are shrinking coefficients toward a population mean.</p>
-<p>Instead, we can choose a parameterization that deliberately pushes our coefficient vector toward a population mean across the predictors. The weighted deviaiton parameterization offers a few things</p>
+<p>Now we mentioned that our parameterization decision here is going to affect the regularization. In many cases the default implementation is a reference cell parameterization. But when reference cell is combined with the lasso in a categorical setting, the reference is arbitrarily chosen and that is the level toward which all other coefficients are shrunk. In many applications, we don’t have a meaningful reference. So for this exploration, we have chosen to instead use a population-weighted average deviation parameterization. In this parameterizaiton, when we apply the penalty, we are shrinking coefficients toward the population mean.</p>
+<p>The weighted deviaiton parameterization offers a few things in terms of our key questions:</p>
 <ol type="1">
-<li>categories are fused with the population mean rather than with a reference level when the coefficients are shrunk to zero</li>
-<li>variables are NOT selected if all coefficients are zero. if ANY coefficient is nonzero, a variable is selected.</li>
-<li>Maybe important, though not the central focus here, the interpretation of coefficients is in relation to the population mean instead of to an arbitrary reference.</li>
+<li>Categories are fused with the population mean rather than with a reference level when the level coefficients are shrunk to zero.</li>
+<li>Variables are not selected if all coefficients are zero. Similarly, if any level coefficient is nonzero, the variable is selected.</li>
+<li>Importantly, though not the central focus here, the interpretation of coefficients is in relation to the population mean instead of to an arbitrary reference.</li>
 </ol>
-<p>This parameterization is a full rank transformation of the X design matrix.</p>
-<p>*** insert details of the transformation ***</p>
-<p>Finally, we arrive at the following objective function for our reparameterized design matrix.</p>
-<p>*** end with the final objective function with penalty ***</p>
-<p>We implement this contrasts matrix in order to fit the funtion in glmnet.</p>
+<section id="parameterization-steps" class="level3" data-number="17.4.1">
+<h3 data-number="17.4.1" class="anchored" data-anchor-id="parameterization-steps"><span class="header-section-number">17.4.1</span> Parameterization steps</h3>
+<p>These steps are adapted from the deviation from the population mean parameterization notes available <a href="https://tgstewart.cloud/ipm/interactions.html#key-implementation-detail-deviation-from-the-population-mean-parameterization">here</a>.</p>
+<section id="notation" class="level4" data-number="17.4.1.1">
+<h4 data-number="17.4.1.1" class="anchored" data-anchor-id="notation"><span class="header-section-number">17.4.1.1</span> Notation</h4>
+<p>First, we need to define notation for the following derivation.</p>
+<ul>
+<li><span class="math inline">\(n\)</span>: Total number of observations.</li>
+<li><span class="math inline">\(m \in \{1, 2, 3\}\)</span>: Index for the three categorical predictors <span class="math inline">\(X_1, X_2, X_3\)</span>.</li>
+<li><span class="math inline">\(k_m\)</span>: Number of levels for predictor <span class="math inline">\(X_m\)</span> (<span class="math inline">\(k_1 = 3\)</span>, <span class="math inline">\(k_2 = 10\)</span>, <span class="math inline">\(k_3 = 20\)</span>).</li>
+<li><span class="math inline">\(j \in \{1, 2, \ldots, k_m\}\)</span>: Category level index for predictor <span class="math inline">\(X_m\)</span>, where <span class="math inline">\(j = 1\)</span> is the omitted reference level.</li>
+<li><span class="math inline">\(w_j^{(m)}\)</span>: Known population weight (proportion) for level <span class="math inline">\(j\)</span> of predictor <span class="math inline">\(X_m\)</span>, with <span class="math inline">\(\sum_{j=1}^{k_m} w_j^{(m)} = 1\)</span>. Produced with a <code>pop_contrasts()</code> function.</li>
+<li><span class="math inline">\(I_{X_{mi} = j}\)</span>: Indicator variable equal to 1 if observation <span class="math inline">\(i\)</span> belongs to level <span class="math inline">\(j\)</span> of variable <span class="math inline">\(X_m\)</span>, and 0 otherwise.</li>
+</ul>
+</section>
+<section id="cell-means-indicator-model-mathbfx-boldsymbolbeta" class="level4" data-number="17.4.1.2">
+<h4 data-number="17.4.1.2" class="anchored" data-anchor-id="cell-means-indicator-model-mathbfx-boldsymbolbeta"><span class="header-section-number">17.4.1.2</span> Cell Means Indicator Model <span class="math inline">\((\mathbf{X}, \boldsymbol{\beta})\)</span></h4>
+<p>We start with a full one-hot indicator design matrix <span class="math inline">\(\mathbf{X} = \begin{bmatrix} \mathbf{X}^{(1)} &amp; \mathbf{X}^{(2)} &amp; \mathbf{X}^{(3)} \end{bmatrix} \in \{0, 1\}^{n \times 33}\)</span>, where each block <span class="math inline">\(\mathbf{X}^{(m)} \in \{0, 1\}^{n \times k_m}\)</span> encodes the levels of categorical predictor <span class="math inline">\(X_m\)</span> (<span class="math inline">\(k_1 = 3\)</span>, <span class="math inline">\(k_2 = 10\)</span>, <span class="math inline">\(k_3 = 20\)</span>):</p>
+<p><span class="math display">\[
+\mathbf{Y} = \mu \mathbf{1}_n + \mathbf{X}\boldsymbol{\beta} + \boldsymbol{\varepsilon} = \mu \mathbf{1}_n + \sum_{m=1}^{3} \mathbf{X}^{(m)} \boldsymbol{\beta}^{(m)} + \boldsymbol{\varepsilon}
+\]</span> where <span class="math inline">\(\boldsymbol{\beta}^{(m)} = \begin{bmatrix} \beta_1^{(m)} &amp; \beta_2^{(m)} &amp; \cdots &amp; \beta_{k_m}^{(m)} \end{bmatrix}^\top \in \mathbb{R}^{k_m}\)</span> holds the deviation of each level <span class="math inline">\(j \in \{1, \ldots, k_m\}\)</span> from the population-weighted grand mean <span class="math inline">\(\mu\)</span>, subject to the population zero-sum constraint: <span class="math display">\[
+\sum_{j=1}^{k_m} w_j^{(m)} \beta_j^{(m)} = 0 \quad \text{for each } m \in \{1, 2, 3\}
+\]</span> This is the constraint that allows us to have a unique solution to the OLS problem.</p>
+</section>
+<section id="reparameterized-model-mathbfz-boldsymbolalpha" class="level4" data-number="17.4.1.3">
+<h4 data-number="17.4.1.3" class="anchored" data-anchor-id="reparameterized-model-mathbfz-boldsymbolalpha"><span class="header-section-number">17.4.1.3</span> Reparameterized Model <span class="math inline">\((\mathbf{Z}, \boldsymbol{\alpha})\)</span></h4>
+<p>To enforce the sum to zero constraint, we start with defining a <span class="math inline">\(k_m \times (k_m - 1)\)</span> population-weighted deviation contrast matrix <span class="math inline">\(\mathbf{C}^{(m)}\)</span>, which omits level <span class="math inline">\(j = 1\)</span> and maps the <span class="math inline">\(k_m - 1\)</span> free parameters <span class="math inline">\(\boldsymbol{\alpha}^{(m)} = \begin{bmatrix} \alpha_2^{(m)} &amp; \cdots &amp; \alpha_{k_m}^{(m)} \end{bmatrix}^\top\)</span> back to the full <span class="math inline">\(k_m\)</span> level effects via <span class="math inline">\(\boldsymbol{\beta}^{(m)} = \mathbf{C}^{(m)} \boldsymbol{\alpha}^{(m)}\)</span>. We complete this calculation using the <code>pop_contrasts</code> function defined <a href="./Simulation_Support.html">here</a>.</p>
+<p><span class="math display">\[
+\underbrace{\begin{bmatrix}
+\beta_1^{(m)} \\[0.6em] \beta_2^{(m)} \\ \beta_3^{(m)} \\ \vdots \\ \beta_{k_m}^{(m)}
+\end{bmatrix}}_{\boldsymbol{\beta}^{(m)}}
+=
+\underbrace{\begin{bmatrix}
+-\dfrac{w_2^{(m)}}{w_1^{(m)}} &amp; -\dfrac{w_3^{(m)}}{w_1^{(m)}} &amp; \cdots &amp; -\dfrac{w_{k_m}^{(m)}}{w_1^{(m)}} \\[0.6em]
+1 &amp; 0 &amp; \cdots &amp; 0 \\
+0 &amp; 1 &amp; \cdots &amp; 0 \\
+\vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+0 &amp; 0 &amp; \cdots &amp; 1
+\end{bmatrix}}_{\mathbf{C}^{(m)}}
+\underbrace{\begin{bmatrix}
+\alpha_2^{(m)} \\ \alpha_3^{(m)} \\ \vdots \\ \alpha_{k_m}^{(m)}
+\end{bmatrix}}_{\boldsymbol{\alpha}^{(m)}}
+\]</span></p>
+<p>The omitted level <span class="math inline">\(j=1\)</span> can be recovered by <span class="math inline">\(\beta_1^{(m)} = -\sum_{j=2}^{k_m} \frac{w_j^{(m)}}{w_1^{(m)}} \alpha_j^{(m)}\)</span></p>
+<p>Substituting <span class="math inline">\(\boldsymbol{\beta}^{(m)} = \mathbf{C}^{(m)} \boldsymbol{\alpha}^{(m)}\)</span> into the model defines each reparameterized design block <span class="math inline">\(\mathbf{Z}^{(m)} = \mathbf{X}^{(m)} \mathbf{C}^{(m)} \in \mathbb{R}^{n \times (k_m - 1)}\)</span>.</p>
+<p>Stacking all three blocks produces the full-rank transformation and our new design matrix <span class="math inline">\(\mathbf{Z} = \begin{bmatrix} \mathbf{Z}_{n \times 2}^{(1)} &amp; \mathbf{Z}_{n \times 9}^{(2)} &amp; \mathbf{Z}_{n \times 19}^{(3)} \end{bmatrix}\)</span>.</p>
+<p>The columns of <span class="math inline">\(\mathbf{Z}^{(m)}\)</span> for each <span class="math inline">\(j \in \{2, \ldots, k_m\}\)</span>, column <span class="math inline">\(\mathbf{z}_j^{(m)}\)</span> is now:</p>
+<p><span class="math display">\[
+\mathbf{z}_j^{(m)} = I_{X_m = j} - \frac{w_j^{(m)}}{w_1^{(m)}} I_{X_m = 1}
+\]</span></p>
+<p>We now have a reparameterized model statment</p>
+<p><span class="math display">\[
+\mathbf{Y} = \mu \mathbf{1}_n + \mathbf{Z}\boldsymbol{\alpha} + \boldsymbol{\varepsilon} = \mu \mathbf{1}_n + \sum_{m=1}^{3} \mathbf{Z}^{(m)} \boldsymbol{\alpha}^{(m)} + \boldsymbol{\varepsilon}
+\]</span></p>
+</section>
+<section id="the-new-objetive-function-with-penalty" class="level4" data-number="17.4.1.4">
+<h4 data-number="17.4.1.4" class="anchored" data-anchor-id="the-new-objetive-function-with-penalty"><span class="header-section-number">17.4.1.4</span> The new Objetive Function with Penalty</h4>
+<p>Now that we’ve completed the parameterization, we proceed with implementation via <code>glmnet</code>.</p>
+<p><code>glmnet</code> estimates <span class="math inline">\((\hat{\mu}, \hat{\boldsymbol{\alpha}})\)</span> by minimizing:</p>
+<p><span class="math display">\[
+(\hat{\mu}, \hat{\boldsymbol{\alpha}}) = \operatorname*{arg\,min}_{\mu,\, \boldsymbol{\alpha}} \left\{ \frac{1}{2n} \left\| \mathbf{Y} - \mu \mathbf{1}_n - \sum_{m=1}^{3} \mathbf{Z}^{(m)} \boldsymbol{\alpha}^{(m)} \right\|_2^2 + \lambda \sum_{m=1}^{3} \sum_{j=2}^{k_m} \left| \alpha_j^{(m)} \right| \right\}
+\]</span></p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A few important notes on <code>glmnet</code>:</p>
+<ol type="1">
+<li>The leading factor <span class="math inline">\(\frac{1}{2n}\)</span> is a scaling term that is absorbed by the lambda value.</li>
+<li>The package has a default <code>standardize = TRUE</code> parameter. This argument standardizes our categorical variables before the penalty is applied, which is equivalent to the weighted penalty <span class="math display">\[
+\lambda \sum_{m=1}^{3} \sum_{j=2}^{k_m} s_j^{(m)} \left| \alpha_j^{(m)} \right|
+\]</span> where <span class="math inline">\(s_j^{(m)}\)</span> is the standard deviation of the of column <span class="math inline">\(\mathbf{z}_j^{(m)}\)</span></li>
+</ol>
+<p>Generally, this is a good approach to use, but specifically in our case, we know our data has different levels (3 for <span class="math inline">\(X_1\)</span> and 20 for <span class="math inline">\(X_3\)</span>), each <span class="math inline">\(X_3\)</span> coefficient would need more evidence to enter the model without standardization, simply because it has more levels. The standardization removes the disadvantage for each coefficient, but given the number of levels, <span class="math inline">\(X_3\)</span> still has higher chance of a false selection.</p>
+</div>
+</div>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -1216,9 +1257,11 @@ Note
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>Y <span class="ot">&lt;-</span> sample_data<span class="sc">$</span>Y</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<section id="tuning-the-penalty-value" class="level3" data-number="17.4.1">
-<h3 data-number="17.4.1" class="anchored" data-anchor-id="tuning-the-penalty-value"><span class="header-section-number">17.4.1</span> Tuning the penalty value</h3>
-<p>Now that we’ve made our parameterization decision, the next important decision for us to make is that of the penalty value. We elect to find this value thorugh 10-fold cross validation over a range of <span class="math inline">\(\lambda\)</span> values, where we seek to minimize the MSE. This requires no knowledge of the underlying model, but instead allows us to find a penalty that minimizes a value of interest.</p>
+</section>
+</section>
+<section id="tuning-the-penalty-value" class="level3" data-number="17.4.2">
+<h3 data-number="17.4.2" class="anchored" data-anchor-id="tuning-the-penalty-value"><span class="header-section-number">17.4.2</span> Tuning the penalty value</h3>
+<p>Now that we’ve made our parameterization decision, the next important decision for us to make is that of the penalty value. We elect to find this value thorugh 10-fold cross validation over a range of <span class="math inline">\(\lambda\)</span> values, where we seek to minimize the Mean-Squared Error (MSE). This requires no knowledge of the underlying model, but instead allows us to find a penalty that minimizes a value of interest.</p>
 <p>In our cross validation search over potential <span class="math inline">\(\lambda\)</span> values, <code>glmnet</code> provides us with two optional selections by default. The first is the <span class="math inline">\(\lambda{min}\)</span> value, which is the penalty at which the MSE is minimized during the cross validation. The second is tthe <span class="math inline">\(\lambda{1se}\)</span> value, which is the largest penalty at which the MSE is 1 standard error above the minimum. Because this penalty is larger, the model will have fewer parameters, more sparsity, while retaining most of the predictive accuracy. Since we are working to assess variable selection across these methods, we will use <span class="math inline">\(\lambda{1se}\)</span> moving forward.</p>
 <p>In the graphics below, we will see this choice demonstrated. First, we have the plot of the MSE versus <span class="math inline">\(-log(\lambda)\)</span>, which shows us the MSE decreaseing and then leveling off as the penalty decreases.</p>
 <div class="cell">
@@ -1925,11 +1968,11 @@ Note
 </section>
 <section id="simulation" class="level2" data-number="17.7">
 <h2 data-number="17.7" class="anchored" data-anchor-id="simulation"><span class="header-section-number">17.7</span> Simulation</h2>
-<p>We have explored the methods individually, but now we want to explore the behavior generally across 500 simulated datasets. The simulation code can be viewed at [link]. The pseudocode is as follows:</p>
+<p>We have explored some key considerations of the methods individually, but now we want to explore the behavior generally across 500 simulated datasets. The simulation code can be viewed <a href="./Simulation_Support.html">here</a>. The general process is as follows:</p>
 <ol type="1">
-<li>Define functions for fitting, calculations, etc.</li>
+<li>Define reusable functions for data generation, model fitting, and calculations.</li>
 <li>Generate 500 datasets of size N=200 for training.</li>
-<li>Generate one dataset of size N=1000 for testing (specifically MSE).</li>
+<li>Generate one dataset of size N=1000 for testing.</li>
 <li>Iterate over the 500 datasets, applying each method explored above.</li>
 <li>Calculate and save MSE, effects, variable selections, and fusions.</li>
 <li>Save all results to tables.</li>
@@ -1944,13 +1987,13 @@ Note
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>In the implementaiton, we have set a tolerance level of <span class="math inline">\(1e-8\)</span> for calculating selection and fusion, because the computer may have issues with estimating the exact value of a coefficient.</p>
+<p>In the implementaiton, we have set a tolerance level of <span class="math inline">\(10^{-8}\)</span> for calculating selection and fusion, because the estimation of coefficients may be different at that level by the computer’s calculation, but should be treated as zero.</p>
 </div>
 </div>
 </section>
 <section id="results" class="level2 page-columns page-full" data-number="17.8">
 <h2 data-number="17.8" class="anchored" data-anchor-id="results"><span class="header-section-number">17.8</span> Results</h2>
-<p>In the sections below, we explore the results of the simulation. We will read in from the saved file produced through the simulation script.</p>
+<p>In the sections below, we explore the results of the simulation. We will read the results data in from the saved file produced through the simulation script.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -1963,8 +2006,8 @@ Note
 </div>
 <section id="prediction" class="level3" data-number="17.8.1">
 <h3 data-number="17.8.1" class="anchored" data-anchor-id="prediction"><span class="header-section-number">17.8.1</span> Prediction</h3>
-<p>First for prediction, we compare the MSE of each method. Notably, the MSE is not minimized partially because of our selection of the <span class="math inline">\(\lambda_{1se}\)</span> value instead of <span class="math inline">\(\lambda_{min}\)</span>, but since we were consistent across methods, we can see the comparison.</p>
-<p>In the plot below, we include the average test MSE for a non-penalized OLS model as a reference point to evaluate our methods against.</p>
+<p>First for prediction, we compare the out of sample MSE of each method. Notably, the MSE is not minimized as much as it could be due to our selection of the <span class="math inline">\(\lambda_{1se}\)</span> value instead of <span class="math inline">\(\lambda_{min}\)</span>, but since we were consistent across methods, our comparisons will be operating from the same baseline.</p>
+<p>In the plot below, we include the average out of sample MSE for a non-penalized OLS model as a reference point to evaluate our methods against.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -2004,6 +2047,7 @@ Note
 </div>
 <p>We can see from the plot above that when testing prediction on a brand new test set, the lowest MSE is achieved by the Fusion method. We also see that only the Lasso on average does not outperform the regular OLS method.</p>
 <p>We draw the red line at 1, because this represents the irreducible error present in our the data generation function. We should not expect any of the methods to perform better than the variance we introduced in the data generation model.</p>
+<p>Ultimately, each method performs fairly well in prediction. It is interesting to see that</p>
 </section>
 <section id="variable-selection" class="level3" data-number="17.8.2">
 <h3 data-number="17.8.2" class="anchored" data-anchor-id="variable-selection"><span class="header-section-number">17.8.2</span> Variable Selection</h3>

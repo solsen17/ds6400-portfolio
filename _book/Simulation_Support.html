@@ -71,7 +71,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="site_libs/quarto-search/fuse.min.js"></script>
 <script src="site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="./">
-<link href="./Final_Exam_Draft.html" rel="next">
 <link href="./Final_Exam_Outline_v2.html" rel="prev">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
@@ -111,6 +110,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -348,47 +376,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Simulation Code</span></span></a>
   </div>
 </li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./Final_Exam_Draft.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Final Exam Draft</span></span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./Data_generation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Generate some data!</span></span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./Parameterization_Testing.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Let’s play with some parameterizations</span></span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" role="navigation" aria-expanded="false">
- <span class="menu-text">Supplemental</span></a>
-          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" role="navigation" aria-expanded="false" aria-label="Toggle section">
-            <i class="bi bi-chevron-right ms-2"></i>
-          </a> 
-      </div>
-      <ul id="quarto-sidebar-section-9" class="collapse list-unstyled sidebar-section depth1 ">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./parameterization-shrinkage-sparsity.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Parameterization, Shrinkage, and Sparsity</span></span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./r-categorical-parameterization.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Categorical Parameterization Styles in R Linear Models</span></span></a>
-  </div>
-</li>
       </ul>
   </li>
     </ul>
@@ -474,7 +461,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Calculate contrasts for deviation parameterization</strong></p>
-<p>The <code>pop_contrasts</code> command calculates the weights and places them within a matrix that represents the mapping from the categories to the derived features. Used from course notes: https://tgstewart.cloud/ipm/interactions.html#key-implementation-detail-deviation-from-the-population-mean-parameterization</p>
+<p>The <code>pop_contrasts</code> command calculates the weights and places them within a contrasts matrix that represents the mapping from the categories to the derived features. Used from course notes: https://tgstewart.cloud/ipm/interactions.html#key-implementation-detail-deviation-from-the-population-mean-parameterization</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>pop_contrasts <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    w <span class="ot">=</span> <span class="fu">table</span>(x) <span class="sc">|&gt;</span> <span class="fu">proportions</span>()</span>
@@ -509,7 +496,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><strong>Fit and return coefficients and predictions</strong></p>
 <p><strong>Lasso method</strong></p>
-<p>Using <code>glmnet</code></p>
+<p>Using <code>glmnet</code> with cross validation, 10 folds.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>fit_lasso <span class="ot">&lt;-</span> <span class="cf">function</span>(d, <span class="at">s =</span> <span class="st">"lambda.1se"</span>){</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    cv <span class="ot">&lt;-</span> <span class="fu">cv.glmnet</span>(d<span class="sc">$</span>X_train, d<span class="sc">$</span>Y_train, <span class="at">alpha =</span> <span class="dv">1</span>, <span class="at">nfolds =</span> <span class="dv">10</span>)</span>
@@ -517,7 +504,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Group Lasso method</strong></p>
-<p>Using <code>grpreg</code></p>
+<p>Using <code>grpreg</code> with cross validation, 10 folds.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>fit_group_lasso <span class="ot">&lt;-</span> <span class="cf">function</span>(d){</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    cv <span class="ot">&lt;-</span> <span class="fu">cv.grpreg</span>(d<span class="sc">$</span>X_train, d<span class="sc">$</span>Y_train, <span class="at">group =</span> d<span class="sc">$</span>grp, <span class="at">penalty =</span> <span class="st">"grLasso"</span>, <span class="at">nfolds =</span> <span class="dv">10</span>)</span>
@@ -528,7 +515,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Fusion method</strong></p>
-<p>Using <code>smurf</code>. Parallelization is done with the <code>callr</code> package to allow for speed up of the cross validation process. Error handling is implemented to retry individual cross validation folds where the randomization of folds produced datasets that caused errors.</p>
+<p>Using <code>smurf</code> with cross validation, 10 folds. Parallelization is done with the <code>callr</code> package to allow for speed up of the cross validation process. Error handling is implemented to retry individual cross validation folds where the randomization of folds produced datasets that caused errors.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>fit_fusion <span class="ot">&lt;-</span> <span class="cf">function</span>(d, <span class="at">max_tries =</span> <span class="dv">5</span>, <span class="at">max_socket_tries =</span> <span class="dv">5</span>){</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    form <span class="ot">&lt;-</span> Y <span class="sc">~</span> <span class="fu">p</span>(X_1, <span class="at">pen =</span> <span class="st">"gflasso"</span>) <span class="sc">+</span> <span class="fu">p</span>(X_2, <span class="at">pen =</span> <span class="st">"gflasso"</span>) <span class="sc">+</span> <span class="fu">p</span>(X_3, <span class="at">pen =</span> <span class="st">"gflasso"</span>)</span>
@@ -547,42 +534,44 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>            <span class="at">args =</span> <span class="fu">list</span>(<span class="at">form =</span> form, <span class="at">train_df =</span> d<span class="sc">$</span>train_df, <span class="at">seed =</span> <span class="dv">16</span> <span class="sc">+</span> attempt)),</span>
 <span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>            <span class="at">error =</span> <span class="cf">function</span>(e) e)</span>
 <span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="sc">!</span><span class="fu">inherits</span>(cv, <span class="st">"error"</span>)) <span class="cf">break</span></span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>        msg <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="fu">conditionMessage</span>(cv),</span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>                     <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(cv<span class="sc">$</span>parent)) <span class="fu">conditionMessage</span>(cv<span class="sc">$</span>parent))</span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">grepl</span>(<span class="st">"server socket|cannot be opened"</span>, msg) <span class="sc">&amp;&amp;</span> socket_fails <span class="sc">&lt;</span> max_socket_tries) {</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>            socket_fails <span class="ot">&lt;-</span> socket_fails <span class="sc">+</span> <span class="dv">1</span>   <span class="co"># temporary: retry the same seed</span></span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>            <span class="fu">Sys.sleep</span>(<span class="dv">2</span>)</span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>        } <span class="cf">else</span> <span class="cf">if</span> (<span class="fu">grepl</span>(<span class="st">"levels are missing"</span>, msg) <span class="sc">&amp;&amp;</span> attempt <span class="sc">&lt;</span> max_tries) {</span>
-<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>            attempt <span class="ot">&lt;-</span> attempt <span class="sc">+</span> <span class="dv">1</span>             <span class="co"># data-related: retry with new folds</span></span>
-<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>        } <span class="cf">else</span> {</span>
-<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>            <span class="fu">stop</span>(cv)                           <span class="co"># anything else: stop and show the error</span></span>
-<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>        }</span>
-<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">b =</span> <span class="fu">coef</span>(cv),</span>
-<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>         <span class="at">yhat =</span> <span class="fu">as.numeric</span>(<span class="fu">predict</span>(cv, <span class="at">newdata =</span> d<span class="sc">$</span>test_df, <span class="at">type =</span> <span class="st">"response"</span>)),</span>
-<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>         <span class="at">eff =</span> <span class="fu">smurf_effects</span>(<span class="fu">coef</span>(cv), d<span class="sc">$</span>train_df),</span>
-<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>         <span class="at">retries =</span> attempt <span class="sc">-</span> <span class="dv">1</span>)</span>
-<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Handle the various errors that have presented in testing</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="sc">!</span><span class="fu">inherits</span>(cv, <span class="st">"error"</span>)) <span class="cf">break</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>        msg <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="fu">conditionMessage</span>(cv),</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>                     <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(cv<span class="sc">$</span>parent)) <span class="fu">conditionMessage</span>(cv<span class="sc">$</span>parent))</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">grepl</span>(<span class="st">"server socket|cannot be opened"</span>, msg) <span class="sc">&amp;&amp;</span> socket_fails <span class="sc">&lt;</span> max_socket_tries) {</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>            socket_fails <span class="ot">&lt;-</span> socket_fails <span class="sc">+</span> <span class="dv">1</span>   <span class="co"># temporary: retry the same seed</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>            <span class="fu">Sys.sleep</span>(<span class="dv">2</span>)</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>        } <span class="cf">else</span> <span class="cf">if</span> (<span class="fu">grepl</span>(<span class="st">"levels are missing"</span>, msg) <span class="sc">&amp;&amp;</span> attempt <span class="sc">&lt;</span> max_tries) {</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>            attempt <span class="ot">&lt;-</span> attempt <span class="sc">+</span> <span class="dv">1</span>             <span class="co"># data-related: retry with new folds</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>        } <span class="cf">else</span> {</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>            <span class="fu">stop</span>(cv)                           <span class="co"># anything else: stop and show the error</span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">b =</span> <span class="fu">coef</span>(cv),</span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>         <span class="at">yhat =</span> <span class="fu">as.numeric</span>(<span class="fu">predict</span>(cv, <span class="at">newdata =</span> d<span class="sc">$</span>test_df, <span class="at">type =</span> <span class="st">"response"</span>)),</span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>         <span class="at">eff =</span> <span class="fu">smurf_effects</span>(<span class="fu">coef</span>(cv), d<span class="sc">$</span>train_df),</span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>         <span class="at">retries =</span> attempt <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><strong>Convert smurf effects just in case we want to compare effects later</strong></p>
+<p><strong>Convert smurf effects for comparison with other methods</strong></p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>smurf_effects <span class="ot">&lt;-</span> <span class="cf">function</span>(b, df, <span class="at">facs =</span> <span class="fu">c</span>(<span class="st">"X_1"</span>, <span class="st">"X_2"</span>, <span class="st">"X_3"</span>)){</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    alpha <span class="ot">&lt;-</span> <span class="fu">lapply</span>(facs, <span class="cf">function</span>(f){</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        lv <span class="ot">&lt;-</span> <span class="fu">levels</span>(df[[f]]); p <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">proportions</span>(<span class="fu">table</span>(df[[f]])))</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        ell <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, b[<span class="fu">paste0</span>(f, lv[<span class="sc">-</span><span class="dv">1</span>])])</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="fu">setNames</span>(ell <span class="sc">-</span> <span class="fu">sum</span>(p<span class="sc">*</span>ell), lv)</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    })</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">names</span>(alpha) <span class="ot">&lt;-</span> facs</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    shift <span class="ot">&lt;-</span> <span class="fu">sum</span>(<span class="fu">sapply</span>(facs, <span class="cf">function</span>(f){</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        p <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">proportions</span>(<span class="fu">table</span>(df[[f]])))</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        ell <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, b[<span class="fu">paste0</span>(f, <span class="fu">levels</span>(df[[f]])[<span class="sc">-</span><span class="dv">1</span>])]); <span class="fu">sum</span>(p<span class="sc">*</span>ell)</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    }))</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">mu =</span> <span class="fu">unname</span>(b[<span class="dv">1</span>]) <span class="sc">+</span> shift, <span class="at">alpha =</span> alpha)</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># take coefficient vector and original dataset</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>smurf_effects <span class="ot">&lt;-</span> <span class="cf">function</span>(b, df, <span class="at">facs =</span> <span class="fu">c</span>(<span class="st">"X_1"</span>, <span class="st">"X_2"</span>, <span class="st">"X_3"</span>)){</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    alpha <span class="ot">&lt;-</span> <span class="fu">lapply</span>(facs, <span class="cf">function</span>(f){</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        lv <span class="ot">&lt;-</span> <span class="fu">levels</span>(df[[f]]); p <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">proportions</span>(<span class="fu">table</span>(df[[f]])))</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        ell <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, b[<span class="fu">paste0</span>(f, lv[<span class="sc">-</span><span class="dv">1</span>])])</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="fu">setNames</span>(ell <span class="sc">-</span> <span class="fu">sum</span>(p<span class="sc">*</span>ell), lv)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    })</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">names</span>(alpha) <span class="ot">&lt;-</span> facs</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    shift <span class="ot">&lt;-</span> <span class="fu">sum</span>(<span class="fu">sapply</span>(facs, <span class="cf">function</span>(f){</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        p <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">proportions</span>(<span class="fu">table</span>(df[[f]])))</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        ell <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, b[<span class="fu">paste0</span>(f, <span class="fu">levels</span>(df[[f]])[<span class="sc">-</span><span class="dv">1</span>])]); <span class="fu">sum</span>(p<span class="sc">*</span>ell)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    }))</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">mu =</span> <span class="fu">unname</span>(b[<span class="dv">1</span>]) <span class="sc">+</span> shift, <span class="at">alpha =</span> alpha)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Recover full effects vector for Lasso and Group Lasso methods</strong></p>
 <div class="cell">
@@ -599,23 +588,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Compute summary metrics</strong></p>
+<p>Uses tolerance level of <span class="math inline">\(10^{-8}\)</span> instead of exact zero for comparisons.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>compute_metrics <span class="ot">&lt;-</span> <span class="cf">function</span>(a, truth, <span class="at">tol =</span> <span class="fl">1e-8</span>){</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  pairs <span class="ot">&lt;-</span> <span class="fu">combn</span>(<span class="fu">length</span>(a), <span class="dv">2</span>) <span class="co"># get every pair of levels as matrix</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  fused_hat <span class="ot">&lt;-</span> <span class="fu">abs</span>(a[pairs[<span class="dv">1</span>, ]] <span class="sc">-</span> a[pairs[<span class="dv">2</span>, ]]) <span class="sc">&lt;</span> tol <span class="co"># check each coefficient against another with tolerance for floating</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  fused_truth <span class="ot">&lt;-</span> truth[pairs[<span class="dv">1</span>, ]] <span class="sc">==</span> truth[pairs[<span class="dv">2</span>, ]] <span class="co"># check levels against truth groups</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">selected =</span> <span class="fu">any</span>(<span class="fu">abs</span>(a) <span class="sc">&gt;</span> tol), <span class="co"># calculate nonzero level effects for selection</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_groups =</span> <span class="fu">length</span>(<span class="fu">unique</span>(<span class="fu">round</span>(a, <span class="dv">8</span>))), <span class="co"># calculate distinct values for number of groups</span></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">correct_fusions =</span> <span class="fu">sum</span>(fused_hat <span class="sc">&amp;</span> fused_truth), <span class="co"># count correct fused levels in groups</span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">false_fusions =</span> <span class="fu">sum</span>(fused_hat <span class="sc">&amp;</span> <span class="sc">!</span>fused_truth), <span class="co"># count false positive fusions</span></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">missed_fusions =</span> <span class="fu">sum</span>(<span class="sc">!</span>fused_hat <span class="sc">&amp;</span> fused_truth), <span class="co"># count false negative fusions</span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_true_fused =</span> <span class="fu">sum</span>(fused_truth), <span class="co"># denominator for fusion sensitivity</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_true_sep =</span> <span class="fu">sum</span>(<span class="sc">!</span>fused_truth) <span class="co"># denominator for false-fusion rate</span></span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  pairs <span class="ot">&lt;-</span> <span class="fu">combn</span>(<span class="fu">length</span>(a), <span class="dv">2</span>) <span class="co"># get every pair of levels as matrix</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  fused_hat <span class="ot">&lt;-</span> <span class="fu">abs</span>(a[pairs[<span class="dv">1</span>, ]] <span class="sc">-</span> a[pairs[<span class="dv">2</span>, ]]) <span class="sc">&lt;</span> tol <span class="co"># check each coefficient against another with tolerance for floating</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  fused_truth <span class="ot">&lt;-</span> truth[pairs[<span class="dv">1</span>, ]] <span class="sc">==</span> truth[pairs[<span class="dv">2</span>, ]] <span class="co"># check levels against truth groups</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">selected =</span> <span class="fu">any</span>(<span class="fu">abs</span>(a) <span class="sc">&gt;</span> tol), <span class="co"># calculate nonzero level effects for selection</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_groups =</span> <span class="fu">length</span>(<span class="fu">unique</span>(<span class="fu">round</span>(a, <span class="dv">8</span>))), <span class="co"># calculate distinct values for number of groups</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">correct_fusions =</span> <span class="fu">sum</span>(fused_hat <span class="sc">&amp;</span> fused_truth), <span class="co"># count correct fused levels in groups</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">false_fusions =</span> <span class="fu">sum</span>(fused_hat <span class="sc">&amp;</span> <span class="sc">!</span>fused_truth), <span class="co"># count false positive fusions</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">missed_fusions =</span> <span class="fu">sum</span>(<span class="sc">!</span>fused_hat <span class="sc">&amp;</span> fused_truth), <span class="co"># count false negative fusions</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_true_fused =</span> <span class="fu">sum</span>(fused_truth), <span class="co"># denominator for fusion sensitivity</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_true_sep =</span> <span class="fu">sum</span>(<span class="sc">!</span>fused_truth) <span class="co"># denominator for false-fusion rate</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><strong>Remember to define the true groups for metrics</strong></p>
+<p><strong>Define the true groups for metrics</strong></p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>true_groups <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">X_1 =</span> <span class="fu">rep</span>(<span class="dv">1</span>, <span class="dv">3</span>),</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>                    <span class="at">X_2 =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">4</span>),</span>
@@ -634,78 +623,77 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="run-the-simulation" class="level2" data-number="18.3">
 <h2 data-number="18.3" class="anchored" data-anchor-id="run-the-simulation"><span class="header-section-number">18.3</span> Run the Simulation</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># SIMULATION TIME</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">17</span>) <span class="co"># because 17 is the best number</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>tol <span class="ot">&lt;-</span> <span class="fl">1e-8</span> <span class="co"># because sometimes computers can't do zero that well</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>n_sims <span class="ot">&lt;-</span> <span class="dv">500</span> <span class="co"># change this unless you want it to go for a while</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>methods <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">lasso =</span> fit_lasso, <span class="at">group_lasso =</span> fit_group_lasso, <span class="at">fusion =</span> fit_fusion) <span class="co"># these are the methods we're testing and making stats for (also the functions are defined above)</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>testing_data <span class="ot">&lt;-</span> <span class="fu">generate_data</span>(<span class="dv">1000</span>) <span class="co"># keep this outside the loop to test consistently</span></span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>train_sets <span class="ot">&lt;-</span> <span class="fu">replicate</span>(n_sims, <span class="fu">generate_data</span>(<span class="dv">200</span>), <span class="at">simplify =</span> <span class="cn">FALSE</span>) <span class="co"># generate all training datasets for the loop</span></span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">list</span>() <span class="co"># save the selection and fusion metrics</span></span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>mse_rows <span class="ot">&lt;-</span> <span class="fu">list</span>() <span class="co"># save the MSEs</span></span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>effects <span class="ot">&lt;-</span> <span class="fu">list</span>() <span class="co"># save the effects in case we want to vis</span></span>
-<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>fuse_count <span class="ot">&lt;-</span> <span class="fu">lapply</span>(methods, <span class="cf">function</span>(m) <span class="fu">matrix</span>(<span class="dv">0</span>, <span class="dv">10</span>, <span class="dv">10</span>)) <span class="co"># save x2 fusions to heatmap later</span></span>
-<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Run simulation for n iterations</span></span>
-<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>run_time <span class="ot">&lt;-</span> <span class="fu">system.time</span>(<span class="cf">for</span>(i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n_sims){</span>
-<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>    <span class="co"># make training data for each iteration</span></span>
-<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>    training_data <span class="ot">&lt;-</span> train_sets[[i]]</span>
-<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>    <span class="co"># make design matrixes and test sets</span></span>
-<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>    d <span class="ot">&lt;-</span> <span class="fu">make_design</span>(training_data, testing_data) </span>
-<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>    <span class="co"># loop over the methods under investigation</span></span>
-<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span>(m <span class="cf">in</span> <span class="fu">names</span>(methods)){  </span>
-<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>        <span class="co"># pass the design matrices to fit method functions defined above</span></span>
-<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>        <span class="co"># time the fits for testing</span></span>
-<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>        tm <span class="ot">&lt;-</span> <span class="fu">system.time</span>(fit <span class="ot">&lt;-</span> methods[[m]](d)) </span>
-<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a>        <span class="co"># fit &lt;- methods[[m]](d) </span></span>
-<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>        <span class="co"># get all alpha effects for fit</span></span>
-<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>        eff <span class="ot">&lt;-</span> <span class="cf">if</span>(<span class="sc">!</span><span class="fu">is.null</span>(fit<span class="sc">$</span>eff)) fit<span class="sc">$</span>eff <span class="cf">else</span> <span class="fu">get_full_effects</span>(fit<span class="sc">$</span>b, d<span class="sc">$</span>dev_list)</span>
-<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a>        <span class="co"># store the results for this method and iteration</span></span>
-<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a>        results[[<span class="fu">length</span>(results) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">score_effects</span>(eff, m, i, tol)</span>
-<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a>        <span class="co"># calculate and store mse for this method and iteration</span></span>
-<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a>        mse_rows[[<span class="fu">length</span>(mse_rows) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">rep =</span> i, <span class="at">method =</span> m,</span>
-<span id="cb13-35"><a href="#cb13-35" aria-hidden="true" tabindex="-1"></a>                                                       <span class="at">test_mse =</span> <span class="fu">mean</span>((d<span class="sc">$</span>Y_test <span class="sc">-</span> fit<span class="sc">$</span>yhat)<span class="sc">^</span><span class="dv">2</span>),</span>
-<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a>                                                       <span class="at">seconds =</span> <span class="fu">unname</span>(tm[<span class="st">"elapsed"</span>]),</span>
-<span id="cb13-37"><a href="#cb13-37" aria-hidden="true" tabindex="-1"></a>                                                       <span class="at">fold_retries =</span> <span class="cf">if</span> (<span class="fu">is.null</span>(fit<span class="sc">$</span>retries)) <span class="dv">0</span> <span class="cf">else</span> fit<span class="sc">$</span>retries)</span>
-<span id="cb13-38"><a href="#cb13-38" aria-hidden="true" tabindex="-1"></a>        <span class="co"># save effects (mu and alpha for every level of every factor)</span></span>
-<span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a>        effects[[<span class="fu">length</span>(effects)<span class="sc">+</span><span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">rep =</span> i, <span class="at">method =</span> m, <span class="at">mu =</span> eff<span class="sc">$</span>mu, <span class="at">alpha=</span>eff<span class="sc">$</span>alpha)</span>
-<span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a>        <span class="co"># save X_2 alphas for this iteraiton and matrix fusion of groups for heatmap build</span></span>
-<span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a>        a <span class="ot">&lt;-</span> eff<span class="sc">$</span>alpha<span class="sc">$</span>X_2</span>
-<span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a>        fuse_count[[m]] <span class="ot">&lt;-</span> fuse_count[[m]] <span class="sc">+</span> <span class="fu">outer</span>(a, a, <span class="cf">function</span>(x, y) <span class="fu">abs</span>(x<span class="sc">-</span>y) <span class="sc">&lt;</span> tol)</span>
-<span id="cb13-43"><a href="#cb13-43" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb13-44"><a href="#cb13-44" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-45"><a href="#cb13-45" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Checkpoint every 50 replicates and save!</span></span>
-<span id="cb13-46"><a href="#cb13-46" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(i <span class="sc">%%</span> <span class="dv">50</span> <span class="sc">==</span> <span class="dv">0</span>){</span>
-<span id="cb13-47"><a href="#cb13-47" aria-hidden="true" tabindex="-1"></a>        <span class="fu">saveRDS</span>(<span class="fu">list</span>(<span class="at">results =</span> results,</span>
-<span id="cb13-48"><a href="#cb13-48" aria-hidden="true" tabindex="-1"></a>                     <span class="at">mse_rows =</span> mse_rows,</span>
-<span id="cb13-49"><a href="#cb13-49" aria-hidden="true" tabindex="-1"></a>                     <span class="at">effects =</span> effects,</span>
-<span id="cb13-50"><a href="#cb13-50" aria-hidden="true" tabindex="-1"></a>                     <span class="at">fuse_count =</span> fuse_count,</span>
-<span id="cb13-51"><a href="#cb13-51" aria-hidden="true" tabindex="-1"></a>                     <span class="at">i =</span> i,</span>
-<span id="cb13-52"><a href="#cb13-52" aria-hidden="true" tabindex="-1"></a>                     <span class="at">rng =</span> .Random.seed),</span>
-<span id="cb13-53"><a href="#cb13-53" aria-hidden="true" tabindex="-1"></a>                <span class="st">"sim2_checkpoint.rds"</span>)</span>
-<span id="cb13-54"><a href="#cb13-54" aria-hidden="true" tabindex="-1"></a>        <span class="fu">message</span>(<span class="st">"Checkpoint saved at replicate "</span>, i)</span>
-<span id="cb13-55"><a href="#cb13-55" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb13-56"><a href="#cb13-56" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb13-57"><a href="#cb13-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-58"><a href="#cb13-58" aria-hidden="true" tabindex="-1"></a><span class="co"># Combine all results and matrices for table analysis</span></span>
-<span id="cb13-59"><a href="#cb13-59" aria-hidden="true" tabindex="-1"></a>sim_results <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, results)</span>
-<span id="cb13-60"><a href="#cb13-60" aria-hidden="true" tabindex="-1"></a>mse_df <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, mse_rows)</span>
-<span id="cb13-61"><a href="#cb13-61" aria-hidden="true" tabindex="-1"></a>P_fuse <span class="ot">&lt;-</span> <span class="fu">lapply</span>(fuse_count, <span class="cf">function</span>(M) M<span class="sc">/</span>n_sims)</span>
-<span id="cb13-62"><a href="#cb13-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-63"><a href="#cb13-63" aria-hidden="true" tabindex="-1"></a><span class="do">## Save final results once to build from</span></span>
-<span id="cb13-64"><a href="#cb13-64" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(<span class="fu">list</span>(<span class="at">sim_results =</span> sim_results,</span>
-<span id="cb13-65"><a href="#cb13-65" aria-hidden="true" tabindex="-1"></a>             <span class="at">mse_df =</span> mse_df,</span>
-<span id="cb13-66"><a href="#cb13-66" aria-hidden="true" tabindex="-1"></a>             <span class="at">effects =</span> effects,</span>
-<span id="cb13-67"><a href="#cb13-67" aria-hidden="true" tabindex="-1"></a>             <span class="at">P_fuse =</span> P_fuse,</span>
-<span id="cb13-68"><a href="#cb13-68" aria-hidden="true" tabindex="-1"></a>             <span class="at">n_sims =</span> n_sims,</span>
-<span id="cb13-69"><a href="#cb13-69" aria-hidden="true" tabindex="-1"></a>             <span class="at">seed =</span> <span class="dv">17</span>,</span>
-<span id="cb13-70"><a href="#cb13-70" aria-hidden="true" tabindex="-1"></a>             <span class="at">run_time =</span> run_time,</span>
-<span id="cb13-71"><a href="#cb13-71" aria-hidden="true" tabindex="-1"></a>             <span class="at">session =</span> <span class="fu">sessionInfo</span>()),</span>
-<span id="cb13-72"><a href="#cb13-72" aria-hidden="true" tabindex="-1"></a>        <span class="st">"sim2_results.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">17</span>) <span class="co"># because 17 is the best number</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>tol <span class="ot">&lt;-</span> <span class="fl">1e-8</span> <span class="co"># because sometimes computers can't do zero that well</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>n_sims <span class="ot">&lt;-</span> <span class="dv">500</span> <span class="co"># change this if you're testing and you don't want it to go for a while</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>methods <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">lasso =</span> fit_lasso, <span class="at">group_lasso =</span> fit_group_lasso, <span class="at">fusion =</span> fit_fusion) <span class="co"># these are the methods we're testing and making stats for (also the functions are defined above)</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>testing_data <span class="ot">&lt;-</span> <span class="fu">generate_data</span>(<span class="dv">1000</span>) <span class="co"># keep this outside the loop to test consistently</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>train_sets <span class="ot">&lt;-</span> <span class="fu">replicate</span>(n_sims, <span class="fu">generate_data</span>(<span class="dv">200</span>), <span class="at">simplify =</span> <span class="cn">FALSE</span>) <span class="co"># generate all training datasets for the loop</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">list</span>() <span class="co"># save the selection and fusion metrics</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>mse_rows <span class="ot">&lt;-</span> <span class="fu">list</span>() <span class="co"># save the MSEs</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>effects <span class="ot">&lt;-</span> <span class="fu">list</span>() <span class="co"># save the effects in case we want to vis</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>fuse_count <span class="ot">&lt;-</span> <span class="fu">lapply</span>(methods, <span class="cf">function</span>(m) <span class="fu">matrix</span>(<span class="dv">0</span>, <span class="dv">10</span>, <span class="dv">10</span>)) <span class="co"># save X_2 fusions to heatmap later</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Run simulation for n iterations</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>run_time <span class="ot">&lt;-</span> <span class="fu">system.time</span>(<span class="cf">for</span>(i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n_sims){</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>    <span class="co"># make training data for each iteration</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>    training_data <span class="ot">&lt;-</span> train_sets[[i]]</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># make design matrixes and test sets</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>    d <span class="ot">&lt;-</span> <span class="fu">make_design</span>(training_data, testing_data) </span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>    <span class="co"># loop over the methods under investigation</span></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span>(m <span class="cf">in</span> <span class="fu">names</span>(methods)){  </span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>        <span class="co"># pass the design matrices to fit method functions defined above</span></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>        <span class="co"># time the fits for testing</span></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>        tm <span class="ot">&lt;-</span> <span class="fu">system.time</span>(fit <span class="ot">&lt;-</span> methods[[m]](d)) </span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>        <span class="co"># fit &lt;- methods[[m]](d) # use this if not doing the timing tests</span></span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a>        <span class="co"># get all alpha effects for fit</span></span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>        eff <span class="ot">&lt;-</span> <span class="cf">if</span>(<span class="sc">!</span><span class="fu">is.null</span>(fit<span class="sc">$</span>eff)) fit<span class="sc">$</span>eff <span class="cf">else</span> <span class="fu">get_full_effects</span>(fit<span class="sc">$</span>b, d<span class="sc">$</span>dev_list)</span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>        <span class="co"># store the results for this method and iteration</span></span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a>        results[[<span class="fu">length</span>(results) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">score_effects</span>(eff, m, i, tol)</span>
+<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a>        <span class="co"># calculate and store mse for this method and iteration</span></span>
+<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a>        mse_rows[[<span class="fu">length</span>(mse_rows) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">rep =</span> i, <span class="at">method =</span> m,</span>
+<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a>                                                       <span class="at">test_mse =</span> <span class="fu">mean</span>((d<span class="sc">$</span>Y_test <span class="sc">-</span> fit<span class="sc">$</span>yhat)<span class="sc">^</span><span class="dv">2</span>),</span>
+<span id="cb13-35"><a href="#cb13-35" aria-hidden="true" tabindex="-1"></a>                                                       <span class="at">seconds =</span> <span class="fu">unname</span>(tm[<span class="st">"elapsed"</span>]),</span>
+<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a>                                                       <span class="at">fold_retries =</span> <span class="cf">if</span> (<span class="fu">is.null</span>(fit<span class="sc">$</span>retries)) <span class="dv">0</span> <span class="cf">else</span> fit<span class="sc">$</span>retries)</span>
+<span id="cb13-37"><a href="#cb13-37" aria-hidden="true" tabindex="-1"></a>        <span class="co"># save effects (mu and alpha for every level of every factor)</span></span>
+<span id="cb13-38"><a href="#cb13-38" aria-hidden="true" tabindex="-1"></a>        effects[[<span class="fu">length</span>(effects)<span class="sc">+</span><span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">rep =</span> i, <span class="at">method =</span> m, <span class="at">mu =</span> eff<span class="sc">$</span>mu, <span class="at">alpha=</span>eff<span class="sc">$</span>alpha)</span>
+<span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a>        <span class="co"># save X_2 alphas for this iteraiton and matrix fusion of groups for heatmap build</span></span>
+<span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a>        a <span class="ot">&lt;-</span> eff<span class="sc">$</span>alpha<span class="sc">$</span>X_2</span>
+<span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a>        fuse_count[[m]] <span class="ot">&lt;-</span> fuse_count[[m]] <span class="sc">+</span> <span class="fu">outer</span>(a, a, <span class="cf">function</span>(x, y) <span class="fu">abs</span>(x<span class="sc">-</span>y) <span class="sc">&lt;</span> tol)</span>
+<span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb13-43"><a href="#cb13-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-44"><a href="#cb13-44" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Checkpoint every 50 replicates and save!</span></span>
+<span id="cb13-45"><a href="#cb13-45" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(i <span class="sc">%%</span> <span class="dv">50</span> <span class="sc">==</span> <span class="dv">0</span>){</span>
+<span id="cb13-46"><a href="#cb13-46" aria-hidden="true" tabindex="-1"></a>        <span class="fu">saveRDS</span>(<span class="fu">list</span>(<span class="at">results =</span> results,</span>
+<span id="cb13-47"><a href="#cb13-47" aria-hidden="true" tabindex="-1"></a>                     <span class="at">mse_rows =</span> mse_rows,</span>
+<span id="cb13-48"><a href="#cb13-48" aria-hidden="true" tabindex="-1"></a>                     <span class="at">effects =</span> effects,</span>
+<span id="cb13-49"><a href="#cb13-49" aria-hidden="true" tabindex="-1"></a>                     <span class="at">fuse_count =</span> fuse_count,</span>
+<span id="cb13-50"><a href="#cb13-50" aria-hidden="true" tabindex="-1"></a>                     <span class="at">i =</span> i,</span>
+<span id="cb13-51"><a href="#cb13-51" aria-hidden="true" tabindex="-1"></a>                     <span class="at">rng =</span> .Random.seed),</span>
+<span id="cb13-52"><a href="#cb13-52" aria-hidden="true" tabindex="-1"></a>                <span class="st">"sim2_checkpoint.rds"</span>)</span>
+<span id="cb13-53"><a href="#cb13-53" aria-hidden="true" tabindex="-1"></a>        <span class="fu">message</span>(<span class="st">"Checkpoint saved at replicate "</span>, i)</span>
+<span id="cb13-54"><a href="#cb13-54" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb13-55"><a href="#cb13-55" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb13-56"><a href="#cb13-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-57"><a href="#cb13-57" aria-hidden="true" tabindex="-1"></a><span class="co"># Combine all results and matrices for table analysis</span></span>
+<span id="cb13-58"><a href="#cb13-58" aria-hidden="true" tabindex="-1"></a>sim_results <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, results)</span>
+<span id="cb13-59"><a href="#cb13-59" aria-hidden="true" tabindex="-1"></a>mse_df <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, mse_rows)</span>
+<span id="cb13-60"><a href="#cb13-60" aria-hidden="true" tabindex="-1"></a>P_fuse <span class="ot">&lt;-</span> <span class="fu">lapply</span>(fuse_count, <span class="cf">function</span>(M) M<span class="sc">/</span>n_sims)</span>
+<span id="cb13-61"><a href="#cb13-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-62"><a href="#cb13-62" aria-hidden="true" tabindex="-1"></a><span class="do">## Save final results once to build from</span></span>
+<span id="cb13-63"><a href="#cb13-63" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(<span class="fu">list</span>(<span class="at">sim_results =</span> sim_results,</span>
+<span id="cb13-64"><a href="#cb13-64" aria-hidden="true" tabindex="-1"></a>             <span class="at">mse_df =</span> mse_df,</span>
+<span id="cb13-65"><a href="#cb13-65" aria-hidden="true" tabindex="-1"></a>             <span class="at">effects =</span> effects,</span>
+<span id="cb13-66"><a href="#cb13-66" aria-hidden="true" tabindex="-1"></a>             <span class="at">P_fuse =</span> P_fuse,</span>
+<span id="cb13-67"><a href="#cb13-67" aria-hidden="true" tabindex="-1"></a>             <span class="at">n_sims =</span> n_sims,</span>
+<span id="cb13-68"><a href="#cb13-68" aria-hidden="true" tabindex="-1"></a>             <span class="at">seed =</span> <span class="dv">17</span>,</span>
+<span id="cb13-69"><a href="#cb13-69" aria-hidden="true" tabindex="-1"></a>             <span class="at">run_time =</span> run_time,</span>
+<span id="cb13-70"><a href="#cb13-70" aria-hidden="true" tabindex="-1"></a>             <span class="at">session =</span> <span class="fu">sessionInfo</span>()),</span>
+<span id="cb13-71"><a href="#cb13-71" aria-hidden="true" tabindex="-1"></a>        <span class="st">"sim2_results.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 
 
@@ -1119,9 +1107,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="./Final_Exam_Draft.html" class="pagination-link" aria-label="Final Exam Draft">
-        <span class="nav-page-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Final Exam Draft</span></span> <i class="bi bi-arrow-right-short"></i>
-      </a>
   </div>
 </nav>
 </div> <!-- /content -->

@@ -213,7 +213,7 @@ get_full_effects <- function(b, contr_list){
 
 **Compute summary metrics**
 
-Uses tolerance level of $1e-8$ instead of exact zero for comparisons.
+Uses tolerance level of $10^{-8}$ instead of exact zero for comparisons.
 
 ```{r}
 
