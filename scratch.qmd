@@ -367,3 +367,13 @@ In the implementaiton we have here, all pairs are used, and a reference category
 
 
 Since every level of every factor gets it's own column and is penalized here, we don't need to implement our weighted deviation parameterization ahead of regularization. The shrinkage to zero is happening between pairs of effects, and shrinking toward the reference is no longer relevant. After we complete the regularization, we can recover the weighted deviaiton interpretation of our coefficients for comparison with the other methods, if we want to compare and interpret consistently. This is an important feature of these full rank transformations that characterize reparameterizations.
+
+
+
+
+
+### the final cuts
+
+from lasso parameterization 
+
+Stacking all three blocks produces the full-rank transformation and our new design matrix $\mathbf{Z} = \begin{bmatrix} \mathbf{Z}_{n \times 2}^{(1)} & \mathbf{Z}_{n \times 9}^{(2)} & \mathbf{Z}_{n \times 19}^{(3)} \end{bmatrix}$. 

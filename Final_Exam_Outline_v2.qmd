@@ -26,7 +26,7 @@ The source we reference for building the Group Lasso and Generalized Fused Lasso
 
 ### Recommendation
 
-Based on our exploration of the methods, and verified through the simulation, we observe that the Generalized Fused Lasso is the method that is able to answer 'Yes' to both of the key questions of variable selection and category fusion. We recommend using this method for applications where these considerations are of primary concern.
+Based on our exploration of the methods, and verified through the simulation, we observe that the Generalized Fused Lasso is the method that offers the best balance across both of the key questions of variable selection and category fusion. We recommend using this method for applications where these considerations are of primary concern.
 
 ## Data Generation
 
@@ -209,7 +209,7 @@ First, we need to define notation for the following derivation.
 - $w_j^{(m)}$: Population weight for level $j$ of predictor $X_m$, estimated by the sample proportion of level $j$ in the data, $\sum_{j=1}^{k_m} w_j^{(m)} = 1$. Produced with a `pop_contrasts()` function.
 - $I_{X_m = j}$: Indicator vector of length $n$ whose $i$-th entry is 1 if observation $i$ belongs to level $j$ of $X_m$, and 0 otherwise.
 
-#### Cell Means Indicator Model $(\mathbf{X}, \boldsymbol{\beta})$
+#### Overparameterized Indicator Model $(\mathbf{X}, \boldsymbol{\beta})$
 
 We start with a full one-hot indicator design matrix $\mathbf{X} = \begin{bmatrix} \mathbf{X}^{(1)} & \mathbf{X}^{(2)} & \mathbf{X}^{(3)} \end{bmatrix} \in \{0, 1\}^{n \times 33}$, where each block $\mathbf{X}^{(m)} \in \{0, 1\}^{n \times k_m}$ encodes the levels of categorical predictor $X_m$ ($k_1 = 3$, $k_2 = 10$, $k_3 = 20$):
 
@@ -220,11 +220,11 @@ where $\boldsymbol{\beta}^{(m)} = \begin{bmatrix} \beta_1^{(m)} & \beta_2^{(m)} 
 $$
 \sum_{j=1}^{k_m} w_j^{(m)} \beta_j^{(m)} = 0 \quad \text{for each } m \in \{1, 2, 3\}
 $$
-This is the constraint that allows us to have a unique solution to the OLS problem.
+This model is overparameterized. Within each block, every observation falls in exactly one level, so the indicator columns sum to the intercept column, $\sum_{j=1}^{k_m} I_{X_m = j} = \mathbf{1}_n$. Because the intercept column is redundant, $\begin{bmatrix} \mathbf{1}_n & \mathbf{X} \end{bmatrix}$ has 34 columns but rank 31, and OLS has no unique solution. Imposing one constraint per predictor resolves this, and the population-weighted sum-to-zero constraint gives each $\beta_j^{(m)}$ its interpretation as a deviation from the population mean $\mu$, which is the value the Lasso shrinks toward.
 
 #### Reparameterized Model $(\mathbf{Z}, \boldsymbol{\alpha})$
 
-To enforce the sum-to-zero constraint, we start with defining a $k_m \times (k_m - 1)$ population-weighted deviation contrast matrix $\mathbf{C}^{(m)}$, which omits level $j = 1$ and maps the $k_m - 1$ free parameters $\boldsymbol{\alpha}^{(m)} = \begin{bmatrix} \alpha_2^{(m)} & \cdots & \alpha_{k_m}^{(m)} \end{bmatrix}^\top$ back to the full $k_m$ level effects via $\boldsymbol{\beta}^{(m)} = \mathbf{C}^{(m)} \boldsymbol{\alpha}^{(m)}$. We complete this calculation using the `pop_contrasts()` function defined [here](Simulation_Support.qmd).
+To enforce the sum-to-zero constraint, we start with defining a $k_m \times (k_m - 1)$ population-weighted deviation contrast matrix $\mathbf{C}^{(m)}$, which omits level $j = 1$ and maps the $k_m - 1$ coefficients the model estimates and penalizes, $\boldsymbol{\alpha}^{(m)} = \begin{bmatrix} \alpha_2^{(m)} & \cdots & \alpha_{k_m}^{(m)} \end{bmatrix}^\top$, back to the full $k_m$ level effects via $\boldsymbol{\beta}^{(m)} = \mathbf{C}^{(m)} \boldsymbol{\alpha}^{(m)}$. These are the same level effects as before, $\alpha_j^{(m)} = \beta_j^{(m)}$ for $j \ge 2$. The new notation only marks that $\boldsymbol{\alpha}^{(m)}$ leaves out the omitted level. We complete this calculation using the `pop_contrasts()` function defined [here](Simulation_Support.qmd).
 
 $$
 \underbrace{\begin{bmatrix}
@@ -247,19 +247,23 @@ The omitted level $j = 1$ can be recovered by $\beta_1^{(m)} = -\sum_{j=2}^{k_m}
 
 Substituting $\boldsymbol{\beta}^{(m)} = \mathbf{C}^{(m)} \boldsymbol{\alpha}^{(m)}$ into the model defines each reparameterized design block $\mathbf{Z}^{(m)} = \mathbf{X}^{(m)} \mathbf{C}^{(m)} \in \mathbb{R}^{n \times (k_m - 1)}$.
 
-Stacking all three blocks produces the full-rank transformation and our new design matrix $\mathbf{Z} = \begin{bmatrix} \mathbf{Z}_{n \times 2}^{(1)} & \mathbf{Z}_{n \times 9}^{(2)} & \mathbf{Z}_{n \times 19}^{(3)} \end{bmatrix}$. 
+Stacking all three blocks produces our new design matrix $\mathbf{Z} = \begin{bmatrix} \mathbf{Z}_{n \times 2}^{(1)} & \mathbf{Z}_{n \times 9}^{(2)} & \mathbf{Z}_{n \times 19}^{(3)} \end{bmatrix}$.
 
 For each $j \in \{2, \ldots, k_m\}$, column $\mathbf{z}_j^{(m)}$ of $\mathbf{Z}^{(m)}$ is:
 
 $$
-\mathbf{z}_j^{(m)} = I_{X_m = j} - \frac{w_j^{(m)}}{w_1^{(m)}} I_{X_m = 1}
+\mathbf{z}_j^{(m)} = \mathbf{X}^{(m)}\mathbf{c}_j^{(m)} = I_{X_m = j} - \frac{w_j^{(m)}}{w_1^{(m)}} I_{X_m = 1}
 $$
+
+where $\mathbf{c}_j^{(m)}$ is the column of $\mathbf{C}^{(m)}$ corresponding to level $j$.
 
 For $X_1$ ($k_1 = 3$ levels, omitting level $j = 1$), the $n \times 2$ design block $\mathbf{Z}^{(1)}$ consists of two contrast columns, $\mathbf{z}_2^{(1)}$ and $\mathbf{z}_3^{(1)}$:
 
 $$
 \mathbf{Z}^{(1)} = \begin{bmatrix} \mathbf{z}_2^{(1)} & \mathbf{z}_3^{(1)} \end{bmatrix} = \begin{bmatrix} I_{X_1 = 2} - \dfrac{w_2^{(1)}}{w_1^{(1)}} I_{X_1 = 1} & \quad I_{X_1 = 3} - \dfrac{w_3^{(1)}}{w_1^{(1)}} I_{X_1 = 1} \end{bmatrix}_{n \times 2}
 $$
+
+Because the weights are the sample proportions, every column of $\mathbf{Z}$ sums to zero, so the intercept is no longer redundant and $\begin{bmatrix} \mathbf{1}_n & \mathbf{Z} \end{bmatrix}$ has full column rank ($31$).
 
 We now have a reparameterized model statement:
 
@@ -282,13 +286,13 @@ $$
 A few important notes on `glmnet`:
 
 1. The leading factor $\frac{1}{2n}$ is a scaling term that is absorbed by the lambda value.
-2. The package has a default `standardize = TRUE` parameter. This argument standardizes our categorical variables before the penalty is applied, which is equivalent to the weighted penalty
+2. The package has a default `standardize = TRUE` parameter. This argument standardizes the columns of $\mathbf{Z}$ before the penalty is applied, which is equivalent to the weighted penalty
 $$
 \lambda \sum_{m=1}^{3} \sum_{j=2}^{k_m} s_j^{(m)} \left| \alpha_j^{(m)} \right|
 $$
 where $s_j^{(m)}$ is the standard deviation of column $\mathbf{z}_j^{(m)}$.
 
-Generally, this is a good approach to use, but specifically in our case, we know our data has different levels (3 for $X_1$ and 20 for $X_3$). Each $X_3$ coefficient would need more evidence to enter the model without standardization, simply because it has more levels. The standardization removes the disadvantage for each coefficient, but given the number of levels, $X_3$ still has higher chance of a false selection. 
+Generally, this is a good approach to use, but specifically in our case, we know our data has different numbers of levels (3 for $X_1$ and 20 for $X_3$). Each $X_3$ coefficient would need more evidence to enter the model without standardization, simply because it has more levels. Rarer levels have columns with smaller standard deviations. The standardization removes the disadvantage for each coefficient, but given the number of levels, $X_3$ still has higher chance of a false selection. 
 
 :::
 
@@ -315,7 +319,7 @@ Y <- sample_data$Y
 
 ### Tuning the Penalty Value
 
-Now that we've made our parameterization decision, the next important decision for us to make is that of the penalty value. We elect to find this value through 10-fold cross validation over a range of $\lambda$ values, where we seek to minimize the mean squared error (MSE). This requires no knowledge of the underlying model, but instead allows us to find a penalty that minimizes our value of interest.
+Now that we've made our parameterization decision, the next important decision for us to make is that of the penalty value. We elect to choose this value through 10-fold cross validation over a range of $\lambda$ values, which estimates the out-of-sample mean squared error (MSE) at each value. This requires no knowledge of the underlying model, and it gives us a data-driven basis for choosing the penalty.
 
 In our cross validation search over potential $\lambda$ values, `glmnet` provides us with two optional selections by default. The first is the $\lambda_{\text{min}}$ value, which is the penalty at which the MSE is minimized during the cross validation. The second is the $\lambda_{\text{1se}}$ value, which is the largest penalty at which the MSE is within one standard error of the minimum. Because this penalty is larger, the model will have fewer parameters, while retaining most of the predictive accuracy.  Since we are working to assess variable selection across these methods, we will use $\lambda_{\text{1se}}$ throughout the exploration.
 
@@ -531,7 +535,7 @@ where $n_j^{(m)}$ is the number of observations in level $j$ of $X_m$. The facto
 
 ### Applied to Our Model (with `smurf`)
 
-We fit the Generalized Fused Lasso with `glmsmurf()` from the `smurf` package, using `pen = "gflasso"` for each predictor. `smurf` takes the data directly and uses reference coding with the first level as the reference, so it works with the one-hot blocks $\mathbf{X}^{(m)}$ from the cell means model rather than the $\mathbf{Z}$ we developed in prior methods.
+We fit the Generalized Fused Lasso with `glmsmurf()` from the `smurf` package, using `pen = "gflasso"` for each predictor. `smurf` takes the data directly and uses reference coding with the first level as the reference, so it works with the one-hot blocks $\mathbf{X}^{(m)}$ from the overparameterized indicator model rather than the $\mathbf{Z}$ we developed in prior methods.
 
 Let $\boldsymbol{\gamma}^{(m)} = \begin{bmatrix} \gamma_1^{(m)} & \gamma_2^{(m)} & \cdots & \gamma_{k_m}^{(m)} \end{bmatrix}^\top$ be the reference-coded effects of $X_m$, with $\gamma_1^{(m)} = 0$, and let $\gamma_0$ be the intercept.
 
@@ -966,7 +970,7 @@ This table highlights the type of fusion that we created for the Lasso. The leve
 
 We have demonstrated through the method exploration and the simulation that our methods in question have key differences in how they address the variable selection and category fusion questions.
 
-The Lasso is designed for variable selection, but with no way to push all coefficients associated with a given variable to zero, it struggles to select in our simulation. The Group Lasso is designed to address the shortcomings, and it does that well. The Generalized Fused Lasso lands in between.
+The Lasso is designed for variable selection, but with no way to push all coefficients associated with a given variable to zero together, it struggles to select in our simulation. The Group Lasso is designed to address the shortcomings, and it does that well. The Generalized Fused Lasso lands in between.
 
 In the parameterization that we chose, the Lasso achieves category fusion only through setting a given coefficient equal to zero, which represents fusion with the population mean. It is able to fuse some level effects correctly, but not fully in the desired group structure. The Group Lasso is hardly worth comparing on this question. It does not have a mechanism to fuse coefficients within the groups except by setting them all to zero. This does not achieve the category fusion we would like to see with $X_2$, but it does help motivate the approach of the Generalized Fused Lasso. This final method is designed to fuse pairs of coefficients through its penalty term, and we see through the simulation that it is effective toward reaching that.
 
